@@ -23,7 +23,7 @@ class PropertyController extends Controller
             ['label' => 'Unit Tersedia', 'value' => ($tipe['unit_tersedia'] ?? 0).' Unit', 'icon' => 'key'],
         ]));
 
-        $kavlingByBlok = collect($tipe['kavling'] ?? [])->groupBy(fn ($k) => $k['blok'] ?? 'Tanpa Blok');
+        $kavlingByBlok = collect($tipe['rumah'] ?? [])->groupBy(fn ($k) => $k['blok'] ?? 'Tanpa Blok');
 
         return view('pages.property-detail', compact('property', 'specs', 'kavlingByBlok'));
     }

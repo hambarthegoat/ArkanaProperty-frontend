@@ -26,7 +26,7 @@ class MarketingPagesTest extends TestCase
             'status_keseriusan' => 'validated', 'status_label' => 'Tervalidasi', 'prioritas' => 'tinggi', 'prioritas_label' => 'Tinggi',
             'catatan' => 'Siap survey', 'updated_at' => '2026-10-14T06:00:00+07:00',
             'perumahan' => ['id' => 1, 'nama_perumahan' => 'Arkana Residence'], 'tipe_rumah' => ['id' => 1, 'nama_tipe' => 'Tipe 36/60'],
-            'kavling' => ['nomor_kavling' => 'A-01', 'status_label' => 'Booking'],
+            'rumah' => ['kode_rumah' => 'ARM-A01-1', 'nomor_kavling' => 'A-01', 'status_label' => 'Booking'],
         ], $overrides);
     }
 
@@ -189,7 +189,7 @@ class MarketingPagesTest extends TestCase
         $this->loginAs('marketing')->get('/marketing/reports')
             ->assertOk()
             ->assertSee('Survey Lokasi: Ahmad Rizky')
-            ->assertSee('Ahmad Rizky (A-01)');
+            ->assertSee('Ahmad Rizky (ARM-A01-1)');
 
         $this->loginAs('marketing')->from('/marketing/reports')
             ->post('/marketing/reports', ['id_lead' => 1, 'jenis_aktivitas' => 'survey_lokasi', 'deskripsi_progres' => 'Survey selesai'])

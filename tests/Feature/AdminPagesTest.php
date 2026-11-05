@@ -35,8 +35,8 @@ class AdminPagesTest extends TestCase
         $tipe = ['id' => 1, 'nama_tipe' => 'Tipe 36/60', 'harga' => 162000000, 'perumahan' => ['id' => 1, 'nama_perumahan' => 'Arkana Residence']];
 
         return [
-            ['id' => 10, 'blok' => 'Blok A', 'nomor_kavling' => 'A-01', 'status' => 'booking', 'status_label' => 'Booking', 'leads' => ['id' => 3, 'nama_calon' => 'Budi Santoso'], 'tipe_rumah' => $tipe],
-            ['id' => 11, 'blok' => 'Blok A', 'nomor_kavling' => 'A-02', 'status' => 'tersedia', 'status_label' => 'Tersedia', 'leads' => null, 'tipe_rumah' => $tipe],
+            ['id' => 10, 'kode_rumah' => 'ARM-A01-1', 'blok' => 'Blok A', 'nomor_kavling' => 'A-01', 'nomor_rumah' => 1, 'status' => 'booking', 'status_label' => 'Booking', 'leads' => ['id' => 3, 'nama_calon' => 'Budi Santoso'], 'tipe_rumah' => $tipe],
+            ['id' => 11, 'kode_rumah' => 'ARM-A02-1', 'blok' => 'Blok A', 'nomor_kavling' => 'A-02', 'nomor_rumah' => 1, 'status' => 'tersedia', 'status_label' => 'Tersedia', 'leads' => null, 'tipe_rumah' => $tipe],
         ];
     }
 
@@ -329,9 +329,9 @@ class AdminPagesTest extends TestCase
     {
         Http::fake([
             'api.test/api/admin/perumahan' => self::api(self::perumahan()),
-            'api.test/api/admin/kavling' => self::api(self::kavling()),
+            'api.test/api/admin/rumah' => self::api(self::kavling()),
             'api.test/api/admin/leads*' => self::api([self::lead(['status_keseriusan' => 'validated'])]),
-            'api.test/api/admin/kavling/11' => self::api(self::kavling()[1] + ['status' => 'booking', 'status_label' => 'Booking']),
+            'api.test/api/admin/rumah/11' => self::api(self::kavling()[1] + ['status' => 'booking', 'status_label' => 'Booking']),
         ]);
 
         $this->loginAs('admin')->get('/admin/kavling')
@@ -352,64 +352,65 @@ class AdminPagesTest extends TestCase
         $tipe = ['id' => 1, 'nama_tipe' => 'Tipe 36/60', 'harga' => 162000000, 'perumahan' => ['id' => 1, 'nama_perumahan' => 'Arkana Residence']];
 
         return [
-            ['id' => 20, 'blok' => 'Blok B', 'nomor_kavling' => 'B-03', 'nomor_rumah' => '1', 'label' => 'B-03 · Rumah 1', 'status' => 'tersedia', 'status_label' => 'Tersedia', 'leads' => null, 'tipe_rumah' => $tipe],
-            ['id' => 21, 'blok' => 'Blok B', 'nomor_kavling' => 'B-03', 'nomor_rumah' => '2', 'label' => 'B-03 · Rumah 2', 'status' => 'booking', 'status_label' => 'Booking', 'leads' => ['id' => 3, 'nama_calon' => 'Budi Santoso'], 'tipe_rumah' => $tipe],
+            ['id' => 20, 'kode_rumah' => 'ARM-B03-1', 'blok' => 'Blok B', 'nomor_kavling' => 'B-03', 'nomor_rumah' => 1, 'label' => 'ARM-B03-1', 'status' => 'tersedia', 'status_label' => 'Tersedia', 'leads' => null, 'tipe_rumah' => $tipe],
+            ['id' => 21, 'kode_rumah' => 'ARM-B03-2', 'blok' => 'Blok B', 'nomor_kavling' => 'B-03', 'nomor_rumah' => 2, 'label' => 'ARM-B03-2', 'status' => 'booking', 'status_label' => 'Booking', 'leads' => ['id' => 3, 'nama_calon' => 'Budi Santoso'], 'tipe_rumah' => $tipe],
         ];
     }
 
-    public function test_kavling_page_passes_each_house_with_number_and_label(): void
+    public function test_kavling_page_passes_each_house_with_its_unique_code(): void
     {
         Http::fake([
             'api.test/api/admin/perumahan' => self::api(self::perumahan()),
-            'api.test/api/admin/kavling' => self::api(array_merge(self::kavling(), self::multiHouseKavling())),
+            'api.test/api/admin/rumah' => self::api(array_merge(self::kavling(), self::multiHouseKavling())),
             'api.test/api/admin/leads*' => self::api([]),
         ]);
 
         $this->loginAs('admin')->get('/admin/kavling')
             ->assertOk()
-            ->assertSee('"house":"2"', false)
-            ->assertSee('"label":"B-03 \\u00b7 Rumah 2"', false)
+            ->assertSee('"house":2', false)
+            ->assertSee('"kode":"ARM-B03-2"', false)
+            ->assertSee('"label":"ARM-B03-2"', false)
             ->assertSee('"code":"B-03"', false)
             ->assertSee('data-multi-house', false)
             ->assertSee('name="jumlah_rumah"', false)
             ->assertSee('Jumlah Rumah');
     }
 
-    public function test_kavling_page_still_works_for_single_house_data_without_new_fields(): void
+    public function test_kavling_page_shows_house_codes_of_single_house_kavlings(): void
     {
         Http::fake([
             'api.test/api/admin/perumahan' => self::api(self::perumahan()),
-            'api.test/api/admin/kavling' => self::api(self::kavling()),
+            'api.test/api/admin/rumah' => self::api(self::kavling()),
             'api.test/api/admin/leads*' => self::api([]),
         ]);
 
         $this->loginAs('admin')->get('/admin/kavling')
             ->assertOk()
-            ->assertSee('"house":null', false)
-            ->assertSee('"label":"A-01"', false);
+            ->assertSee('"kode":"ARM-A01-1"', false)
+            ->assertSee('"code":"A-01"', false);
     }
 
     public function test_create_kavling_with_several_houses_sends_jumlah_rumah(): void
     {
-        $created = self::kavling()[0] + ['nomor_rumah' => '1', 'label' => 'A-01 · Rumah 1', 'jumlah_dibuat' => 3];
-        Http::fake(['api.test/api/admin/tipe-rumah/1/kavling' => self::api($created, 201)]);
+        $created = self::kavling()[0] + ['jumlah_dibuat' => 3, 'kode_dibuat' => ['ARM-A01-1', 'ARM-A01-2', 'ARM-A01-3']];
+        Http::fake(['api.test/api/admin/tipe-rumah/1/rumah' => self::api($created, 201)]);
 
         $this->loginAs('admin')->from('/admin/kavling')
             ->post('/admin/kavling', ['id_tipe' => 1, 'blok' => 'Blok A', 'nomor_kavling' => 'A-01', 'jumlah_rumah' => 3])
             ->assertRedirect(route('admin.kavling', ['perumahan' => 1]))
-            ->assertSessionHas('success', fn ($msg) => str_contains($msg, '3 rumah berhasil ditambahkan pada kavling A-01'));
+            ->assertSessionHas('success', fn ($msg) => str_contains($msg, '3 rumah berhasil ditambahkan pada kavling A-01') && str_contains($msg, 'ARM-A01-3'));
 
-        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_contains($r->url(), 'tipe-rumah/1/kavling')
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_contains($r->url(), 'tipe-rumah/1/rumah')
             && $r['nomor_kavling'] === 'A-01' && $r['jumlah_rumah'] === 3);
     }
 
-    public function test_create_single_kavling_keeps_the_old_message_and_omits_the_count_when_empty(): void
+    public function test_create_single_house_names_its_code_and_omits_the_count_when_empty(): void
     {
-        Http::fake(['api.test/api/admin/tipe-rumah/1/kavling' => self::api(self::kavling()[0] + ['jumlah_dibuat' => 1], 201)]);
+        Http::fake(['api.test/api/admin/tipe-rumah/1/rumah' => self::api(self::kavling()[0] + ['jumlah_dibuat' => 1, 'kode_dibuat' => ['ARM-A01-1']], 201)]);
 
         $this->loginAs('admin')->from('/admin/kavling')
             ->post('/admin/kavling', ['id_tipe' => 1, 'blok' => 'Blok A', 'nomor_kavling' => 'A-01', 'jumlah_rumah' => ''])
-            ->assertSessionHas('success', 'Kavling A-01 berhasil ditambahkan.');
+            ->assertSessionHas('success', 'Rumah ARM-A01-1 berhasil ditambahkan pada kavling A-01.');
 
         Http::assertSent(fn (Request $r) => $r->method() === 'POST' && ! isset($r['jumlah_rumah']));
     }
@@ -428,11 +429,11 @@ class AdminPagesTest extends TestCase
 
     public function test_updating_one_house_names_it_in_the_message(): void
     {
-        Http::fake(['api.test/api/admin/kavling/21' => self::api(self::multiHouseKavling()[1])]);
+        Http::fake(['api.test/api/admin/rumah/21' => self::api(self::multiHouseKavling()[1])]);
 
         $this->loginAs('admin')->from('/admin/kavling')
             ->put('/admin/kavling/21', ['status' => 'booking', 'id_leads' => 3])
-            ->assertSessionHas('success', fn ($msg) => str_contains($msg, 'B-03 · Rumah 2'));
+            ->assertSessionHas('success', fn ($msg) => str_contains($msg, 'ARM-B03-2'));
     }
 
     private static function perumahanWithBlocks(): array
@@ -450,7 +451,7 @@ class AdminPagesTest extends TestCase
     {
         Http::fake([
             'api.test/api/admin/perumahan' => self::api(self::perumahanWithBlocks()),
-            'api.test/api/admin/kavling' => self::api(self::kavling()),
+            'api.test/api/admin/rumah' => self::api(self::kavling()),
             'api.test/api/admin/leads*' => self::api([]),
         ]);
 
@@ -477,7 +478,7 @@ class AdminPagesTest extends TestCase
 
         Http::fake([
             'api.test/api/admin/perumahan' => self::api(array_merge(self::perumahanWithBlocks(), $second)),
-            'api.test/api/admin/kavling' => self::api(self::kavling()),
+            'api.test/api/admin/rumah' => self::api(self::kavling()),
             'api.test/api/admin/leads*' => self::api([]),
         ]);
 
@@ -494,7 +495,7 @@ class AdminPagesTest extends TestCase
     {
         Http::fake([
             'api.test/api/admin/perumahan' => self::api(self::perumahan()),
-            'api.test/api/admin/kavling' => self::api(self::kavling()),
+            'api.test/api/admin/rumah' => self::api(self::kavling()),
             'api.test/api/admin/leads*' => self::api([]),
         ]);
 

@@ -4,7 +4,7 @@
 
 @php
     $lead = $profile['lead'];
-    $kavling = $lead['kavling'] ?? null;
+    $rumah = $lead['rumah'] ?? null;
 
     $statusIconClasses = [
         'Completed' => 'bg-emerald-100 text-emerald-600',
@@ -23,8 +23,8 @@
             <h1 class="text-3xl font-black text-primary mb-1">Halo, {{ $profile['akun']['nama'] }}!</h1>
             <p class="text-primary/60">
                 Selamat datang di portal Arkanaproperty.
-                @if ($kavling)
-                    Unit Anda di <span class="font-bold text-accent">{{ $kavling['blok'] ? $kavling['blok'].' · ' : '' }}{{ $kavling['label'] ?? $kavling['nomor_kavling'] }}</span> berstatus {{ strtolower($kavling['status_label']) }}.
+                @if ($rumah)
+                    Unit Anda di <span class="font-bold text-accent">{{ $rumah['blok'] ? $rumah['blok'].' · ' : '' }}Kavling {{ $rumah['nomor_kavling'] }} · {{ $rumah['kode_rumah'] }}</span> berstatus {{ strtolower($rumah['status_label']) }}.
                 @elseif ($lead)
                     Anda terdaftar untuk {{ $lead['perumahan']['nama_perumahan'] ?? 'perumahan kami' }}.
                 @endif
@@ -36,7 +36,7 @@
         <div class="hidden lg:flex gap-4">
             <div class="text-center p-4 bg-surface-soft rounded-2xl min-w-[120px]">
                 <p class="text-[10px] font-bold text-primary/40 uppercase tracking-widest mb-1">Unit Type</p>
-                <p class="font-black text-primary">{{ $kavling['tipe_rumah']['nama_tipe'] ?? $lead['tipe_rumah']['nama_tipe'] ?? '-' }}</p>
+                <p class="font-black text-primary">{{ $rumah['tipe_rumah']['nama_tipe'] ?? $lead['tipe_rumah']['nama_tipe'] ?? '-' }}</p>
             </div>
         </div>
     </div>

@@ -125,9 +125,9 @@ class PublicPagesTest extends TestCase
     {
         Http::fake(['api.test/api/public/tipe-rumah/1' => self::api(self::tipe([
             'perumahan' => self::perumahan(),
-            'kavling' => [
-                ['id' => 1, 'blok' => 'Blok A', 'nomor_kavling' => 'A-01', 'status' => 'terjual', 'status_label' => 'Terjual'],
-                ['id' => 2, 'blok' => 'Blok A', 'nomor_kavling' => 'A-02', 'status' => 'tersedia', 'status_label' => 'Tersedia'],
+            'rumah' => [
+                ['id' => 1, 'kode_rumah' => 'ARM-A01-1', 'blok' => 'Blok A', 'nomor_kavling' => 'A-01', 'status' => 'terjual', 'status_label' => 'Terjual'],
+                ['id' => 2, 'kode_rumah' => 'ARM-A02-1', 'blok' => 'Blok A', 'nomor_kavling' => 'A-02', 'status' => 'tersedia', 'status_label' => 'Tersedia'],
             ],
         ]))]);
 
@@ -135,24 +135,24 @@ class PublicPagesTest extends TestCase
             ->assertOk()
             ->assertSee('Tipe 36/60')
             ->assertSee('60 m²')
-            ->assertSee('A-02 · Tersedia')
+            ->assertSee('ARM-A02-1 · Tersedia')
             ->assertSee('Hunian subsidi ternyaman.');
     }
 
-    public function test_property_detail_labels_each_house_of_a_shared_kavling(): void
+    public function test_property_detail_shows_the_code_of_each_house_on_a_shared_kavling(): void
     {
         Http::fake(['api.test/api/public/tipe-rumah/1' => self::api(self::tipe([
             'perumahan' => self::perumahan(),
-            'kavling' => [
-                ['id' => 1, 'blok' => 'Blok B', 'nomor_kavling' => 'B-03', 'nomor_rumah' => '1', 'label' => 'B-03 · Rumah 1', 'status' => 'tersedia', 'status_label' => 'Tersedia'],
-                ['id' => 2, 'blok' => 'Blok B', 'nomor_kavling' => 'B-03', 'nomor_rumah' => '2', 'label' => 'B-03 · Rumah 2', 'status' => 'booking', 'status_label' => 'Booking'],
+            'rumah' => [
+                ['id' => 1, 'kode_rumah' => 'ARM-B03-1', 'blok' => 'Blok B', 'nomor_kavling' => 'B-03', 'nomor_rumah' => 1, 'status' => 'tersedia', 'status_label' => 'Tersedia'],
+                ['id' => 2, 'kode_rumah' => 'ARM-B03-2', 'blok' => 'Blok B', 'nomor_kavling' => 'B-03', 'nomor_rumah' => 2, 'status' => 'booking', 'status_label' => 'Booking'],
             ],
         ]))]);
 
         $this->get('/property/1')
             ->assertOk()
-            ->assertSee('B-03 · Rumah 1 · Tersedia')
-            ->assertSee('B-03 · Rumah 2 · Booking');
+            ->assertSee('ARM-B03-1 · Tersedia')
+            ->assertSee('ARM-B03-2 · Booking');
     }
 
     public function test_unknown_property_is_404(): void
@@ -186,7 +186,7 @@ class PublicPagesTest extends TestCase
         Http::fake([
             'api.test/api/public/filters' => self::api(['lokasi' => [], 'jenis_rumah' => [], 'cicilan' => []]),
             'api.test/api/public/perumahan*' => self::api([]),
-            'api.test/api/public/tipe-rumah/1' => self::api(self::tipe(['perumahan' => self::perumahan(), 'kavling' => []])),
+            'api.test/api/public/tipe-rumah/1' => self::api(self::tipe(['perumahan' => self::perumahan(), 'rumah' => []])),
         ]);
 
         $this->get('/')->assertOk()->assertDontSee('file_ktp', false)->assertDontSee('Foto KTP');

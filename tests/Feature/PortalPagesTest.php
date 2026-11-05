@@ -30,7 +30,7 @@ class PortalPagesTest extends TestCase
             'lead' => [
                 'id' => 1, 'id_tipe' => 1, 'perumahan' => ['nama_perumahan' => 'Arkana Residence', 'lokasi' => 'Kec. Mayangan'],
                 'tipe_rumah' => ['nama_tipe' => 'Tipe 36/60'],
-                'kavling' => ['blok' => 'Blok A', 'nomor_kavling' => 'A-01', 'status_label' => 'Booking', 'tipe_rumah' => ['nama_tipe' => 'Tipe 36/60']],
+                'rumah' => ['kode_rumah' => 'ARM-A01-1', 'blok' => 'Blok A', 'nomor_kavling' => 'A-01', 'status_label' => 'Booking', 'tipe_rumah' => ['nama_tipe' => 'Tipe 36/60']],
             ],
             'timeline' => $timeline,
         ];
@@ -57,7 +57,7 @@ class PortalPagesTest extends TestCase
         $this->loginAs('leads')->get('/portal')
             ->assertOk()
             ->assertSee('Halo, Ahmad Rizky!')
-            ->assertSee('Blok A · A-01')
+            ->assertSee('Blok A · Kavling A-01 · ARM-A01-1')
             ->assertSee('Booking Unit')
             ->assertSee('Survey Lokasi')
             ->assertSee('15 Oktober 2026')
