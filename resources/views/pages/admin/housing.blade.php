@@ -94,6 +94,59 @@
         </form>
     </div>
 
+    {{-- House types of one project --}}
+    <div class="fixed inset-0 z-[100] items-center justify-center p-4 hidden" data-tipe-modal data-open-project="{{ $openTipe ?? '' }}">
+        <div class="absolute inset-0 bg-primary/40 backdrop-blur-md" data-tipe-close></div>
+        <div class="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-white rounded-[32px] shadow-2xl p-8 space-y-6">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-[10px] font-black uppercase tracking-[0.2em] text-primary/40">Tipe Rumah</p>
+                    <h3 class="font-black text-primary text-xl" data-tipe-title></h3>
+                    <p class="text-xs text-primary/50">Satu perumahan dapat memiliki beberapa tipe rumah. Rumah pada kavling dipilih dari tipe-tipe ini.</p>
+                </div>
+                <button type="button" class="p-2 bg-surface-soft rounded-full text-primary" data-tipe-close aria-label="Tutup"><i data-lucide="x" class="size-4"></i></button>
+            </div>
+
+            <div class="overflow-x-auto border border-border-subtle rounded-2xl">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-surface-soft text-[10px] uppercase tracking-widest text-primary/50">
+                        <tr>
+                            <th class="px-4 py-3">Tipe</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Harga</th><th class="px-4 py-3">DP</th>
+                            <th class="px-4 py-3">Cicilan/bln</th><th class="px-4 py-3">LT/LB</th><th class="px-4 py-3">KT/KM</th><th class="px-4 py-3">Rumah</th><th class="px-4 py-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody data-tipe-rows></tbody>
+                </table>
+            </div>
+
+            <form method="POST" action="#" enctype="multipart/form-data" class="bg-surface-soft/60 rounded-2xl p-5 space-y-4" data-tipe-form>
+                @csrf
+                <input type="hidden" name="_method" value="POST" data-tipe-method />
+                <p class="text-[10px] font-black uppercase tracking-widest text-primary/50" data-tipe-form-title>Tambah Tipe Rumah</p>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                    <input name="nama_tipe" required placeholder="Tipe 45/84" class="bg-white rounded-xl p-3 text-sm outline-none" />
+                    <select name="jenis_rumah" class="bg-white rounded-xl p-3 text-sm outline-none">
+                        <option value="subsidi">Subsidi</option>
+                        <option value="premium">Premium</option>
+                    </select>
+                    <input name="harga" type="number" min="0" required placeholder="Harga (Rp)" class="bg-white rounded-xl p-3 text-sm outline-none" />
+                    <input name="dp" type="number" min="0" placeholder="DP (Rp)" class="bg-white rounded-xl p-3 text-sm outline-none" />
+                    <input name="cicilan" type="number" min="0" placeholder="Cicilan/bln (Rp)" class="bg-white rounded-xl p-3 text-sm outline-none" />
+                    <input name="luas_tanah" type="number" min="0" placeholder="Luas tanah m²" class="bg-white rounded-xl p-3 text-sm outline-none" />
+                    <input name="luas_bangunan" type="number" min="0" placeholder="Luas bangunan m²" class="bg-white rounded-xl p-3 text-sm outline-none" />
+                    <input name="kamar_tidur" type="number" min="0" placeholder="Kamar tidur" class="bg-white rounded-xl p-3 text-sm outline-none" />
+                    <input name="kamar_mandi" type="number" min="0" placeholder="Kamar mandi" class="bg-white rounded-xl p-3 text-sm outline-none" />
+                    <input name="spesifikasi" placeholder="Spesifikasi singkat" class="bg-white rounded-xl p-3 text-sm outline-none" />
+                    <input type="file" name="gambar" accept="image/*" class="md:col-span-2 bg-white rounded-xl p-2 text-sm" />
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button type="button" class="btn-gold-outline hidden" data-tipe-cancel-edit>Batal Edit</button>
+                    <button type="submit" class="btn-primary" data-tipe-submit>Tambah Tipe</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" data-project-list>
         @forelse ($projects as $project)
             <div class="bg-white rounded-[32px] overflow-hidden border border-border-subtle shadow-sm flex flex-col h-full hover:-translate-y-1 transition-transform">
@@ -118,6 +171,13 @@
                             · mulai Rp {{ Format::short($project['harga_mulai']) }}
                         @endif
                     </p>
+                    @if (count($project['tipe_rumah']))
+                        <div class="flex flex-wrap gap-2 -mt-3 mb-6" data-tipe-chips>
+                            @foreach ($project['tipe_rumah'] as $tipe)
+                                <span class="px-2.5 py-1 rounded-lg bg-surface-soft text-[10px] font-bold text-primary/70">{{ $tipe['nama_tipe'] }}</span>
+                            @endforeach
+                        </div>
+                    @endif
 
                     <div class="grid grid-cols-3 gap-4 mb-6">
                         <div class="text-center p-3 bg-surface-soft rounded-2xl">
@@ -144,6 +204,9 @@
                             </span>
                         </div>
                         <div class="flex items-center gap-1">
+                            <button type="button" class="p-2 hover:bg-surface-soft rounded-xl transition-colors" title="Kelola tipe rumah" data-tipe-project="{{ json_encode(['id' => $project['id'], 'nama' => $project['nama_perumahan'], 'tipe' => $project['tipe_rumah']]) }}">
+                                <i data-lucide="layers" class="size-[18px] text-primary/40"></i>
+                            </button>
                             <button type="button" class="p-2 hover:bg-surface-soft rounded-xl transition-colors" title="Edit perumahan" data-edit-project="{{ json_encode(['id' => $project['id'], 'nama' => $project['nama_perumahan'], 'lokasi' => $project['lokasi'], 'deskripsi' => $project['deskripsi'] ?? '', 'status' => $project['status']]) }}">
                                 <i data-lucide="pencil" class="size-[18px] text-primary/40"></i>
                             </button>
@@ -194,6 +257,99 @@
             });
         });
         root.querySelectorAll('[data-edit-close], [data-edit-backdrop]').forEach(function (el) { el.addEventListener('click', closeEdit); });
+
+        // ---- house types of a project
+        var tipeModal = root.querySelector('[data-tipe-modal]');
+        var tipeForm = root.querySelector('[data-tipe-form]');
+        var tipeRows = root.querySelector('[data-tipe-rows]');
+        var tipeMethod = root.querySelector('[data-tipe-method]');
+        var storeBase = @json(url('admin/perumahan'));
+        var tipeBase = @json(url('admin/tipe'));
+        var csrf = @json(csrf_token());
+        var current = null;
+        var fields = ['nama_tipe', 'jenis_rumah', 'harga', 'dp', 'cicilan', 'luas_tanah', 'luas_bangunan', 'kamar_tidur', 'kamar_mandi', 'spesifikasi'];
+        function rp(v) { return v ? 'Rp ' + Number(v).toLocaleString('id-ID') : '-'; }
+        function esc(v) { var d = document.createElement('div'); d.textContent = v == null ? '' : String(v); return d.innerHTML; }
+        function addMode() {
+            tipeForm.reset();
+            tipeForm.action = storeBase + '/' + current.id + '/tipe';
+            tipeMethod.value = 'POST';
+            root.querySelector('[data-tipe-form-title]').textContent = 'Tambah Tipe Rumah';
+            root.querySelector('[data-tipe-submit]').textContent = 'Tambah Tipe';
+            root.querySelector('[data-tipe-cancel-edit]').classList.add('hidden');
+        }
+        function editMode(t) {
+            tipeForm.reset();
+            tipeForm.action = tipeBase + '/' + t.id;
+            tipeMethod.value = 'PUT';
+            fields.forEach(function (f) { var el = tipeForm.elements[f]; if (el) el.value = t[f] == null ? '' : t[f]; });
+            root.querySelector('[data-tipe-form-title]').textContent = 'Edit ' + t.nama_tipe;
+            root.querySelector('[data-tipe-submit]').textContent = 'Simpan Perubahan';
+            root.querySelector('[data-tipe-cancel-edit]').classList.remove('hidden');
+            tipeForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        function renderTipe() {
+            root.querySelector('[data-tipe-title]').textContent = current.nama;
+            tipeRows.innerHTML = '';
+            if (!current.tipe.length) {
+                tipeRows.innerHTML = '<tr><td colspan="9" class="px-4 py-6 text-center text-primary/40">Belum ada tipe rumah.</td></tr>';
+            }
+            current.tipe.forEach(function (t) {
+                var tr = document.createElement('tr');
+                tr.className = 'border-t border-border-subtle';
+                tr.setAttribute('data-tipe-row', t.id);
+                tr.innerHTML =
+                    '<td class="px-4 py-3 font-black text-primary">' + esc(t.nama_tipe) + '</td>' +
+                    '<td class="px-4 py-3">' + esc(t.jenis_rumah_label) + '</td>' +
+                    '<td class="px-4 py-3 font-bold">' + rp(t.harga) + '</td>' +
+                    '<td class="px-4 py-3">' + rp(t.dp) + '</td>' +
+                    '<td class="px-4 py-3">' + rp(t.cicilan) + '</td>' +
+                    '<td class="px-4 py-3">' + esc((t.luas_tanah || '-') + '/' + (t.luas_bangunan || '-')) + '</td>' +
+                    '<td class="px-4 py-3">' + esc((t.kamar_tidur || '-') + '/' + (t.kamar_mandi || '-')) + '</td>' +
+                    '<td class="px-4 py-3">' + esc(t.jumlah_rumah == null ? '-' : t.jumlah_rumah) + '</td>' +
+                    '<td class="px-4 py-3 text-right whitespace-nowrap"></td>';
+                var actions = tr.lastChild;
+                var edit = document.createElement('button');
+                edit.type = 'button';
+                edit.className = 'px-3 py-1.5 rounded-lg border border-border-subtle font-bold hover:border-accent mr-1';
+                edit.textContent = 'Edit';
+                edit.addEventListener('click', function () { editMode(t); });
+                var del = document.createElement('form');
+                del.method = 'POST';
+                del.action = tipeBase + '/' + t.id;
+                del.className = 'inline';
+                del.innerHTML = '<input type="hidden" name="_token" value="' + esc(csrf) + '"><input type="hidden" name="_method" value="DELETE">' +
+                    '<input type="hidden" name="perumahan" value="' + current.id + '">' +
+                    '<button type="submit" class="px-3 py-1.5 rounded-lg font-bold text-red-500 hover:bg-red-50">Hapus</button>';
+                del.addEventListener('submit', function (e) {
+                    if (!confirm('Hapus ' + t.nama_tipe + ' beserta rumah yang masih tersedia?')) e.preventDefault();
+                });
+                actions.appendChild(edit);
+                actions.appendChild(del);
+                tipeRows.appendChild(tr);
+            });
+        }
+        function openTipe(p) {
+            current = p;
+            renderTipe();
+            addMode();
+            tipeModal.classList.remove('hidden');
+            tipeModal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+        function closeTipe() { tipeModal.classList.add('hidden'); tipeModal.classList.remove('flex'); }
+        root.querySelectorAll('[data-tipe-project]').forEach(function (btn) {
+            btn.addEventListener('click', function () { openTipe(JSON.parse(btn.getAttribute('data-tipe-project'))); });
+        });
+        root.querySelectorAll('[data-tipe-close]').forEach(function (el) { el.addEventListener('click', closeTipe); });
+        root.querySelector('[data-tipe-cancel-edit]').addEventListener('click', addMode);
+        var reopen = tipeModal.getAttribute('data-open-project');
+        if (reopen) {
+            root.querySelectorAll('[data-tipe-project]').forEach(function (btn) {
+                var p = JSON.parse(btn.getAttribute('data-tipe-project'));
+                if (String(p.id) === reopen) openTipe(p);
+            });
+        }
 
         var list = root.querySelector('[data-project-list]');
         var buttons = Array.prototype.slice.call(root.querySelectorAll('[data-view-toggle] button'));

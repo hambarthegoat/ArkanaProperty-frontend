@@ -11,14 +11,20 @@ class PerumahanController extends Controller
 {
     public function __construct(private ArkanaApi $api) {}
 
-    public function index()
+    /**
+     * ?tipe={id} reopens that project's house type list after saving.
+     */
+    public function index(Request $request)
     {
-        return view('pages.admin.housing', ['projects' => $this->api->get('admin/perumahan')]);
+        return view('pages.admin.housing', [
+            'projects' => $this->api->get('admin/perumahan'),
+            'openTipe' => $request->integer('tipe') ?: null,
+        ]);
     }
 
     /**
-     * New project with an optional first house type; more types and units
-     * are added from the kavling page or the admin panel.
+     * New project with an optional first house type; more types are added
+     * from the project's "Tipe Rumah" list and houses from the kavling page.
      */
     public function store(Request $request)
     {

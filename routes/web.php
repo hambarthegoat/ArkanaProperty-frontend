@@ -36,6 +36,9 @@ Route::prefix('admin')->name('admin.')->middleware('api.role:admin')->group(func
     Route::post('/perumahan', [Admin\PerumahanController::class, 'store'])->name('perumahan.store');
     Route::put('/perumahan/{id}', [Admin\PerumahanController::class, 'update'])->name('perumahan.update');
     Route::delete('/perumahan/{id}', [Admin\PerumahanController::class, 'destroy'])->name('perumahan.destroy');
+    Route::post('/perumahan/{id}/tipe', [Admin\TipeRumahController::class, 'store'])->name('tipe.store');
+    Route::put('/tipe/{id}', [Admin\TipeRumahController::class, 'update'])->name('tipe.update');
+    Route::delete('/tipe/{id}', [Admin\TipeRumahController::class, 'destroy'])->name('tipe.destroy');
 
     Route::get('/marketing', [Admin\MarketingController::class, 'index'])->name('marketing');
     Route::post('/marketing', [Admin\MarketingController::class, 'store'])->name('marketing.store');
