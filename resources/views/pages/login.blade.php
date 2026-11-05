@@ -71,8 +71,6 @@
 
             <div class="mt-12 pt-8 border-t border-border-subtle text-center">
                 <p class="text-sm text-primary/40">
-                    Admin juga bisa mengelola data lewat
-                    <a href="{{ config('services.arkana_api.admin_panel_url') }}" class="font-bold text-accent hover:underline">Admin Panel</a>.
                     Butuh bantuan akses? Hubungi Admin IT kami.
                 </p>
             </div>

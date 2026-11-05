@@ -65,14 +65,9 @@
                         <p class="text-[10px] text-primary/40">Pembeli dipilih dari lead tervalidasi. Status "Tersedia" otomatis melepas pembeli.</p>
                         <button type="submit" class="btn-primary w-full">Simpan Perubahan</button>
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <a href="#" class="flex items-center justify-between p-4 bg-surface-soft rounded-2xl font-bold text-xs text-primary hover:bg-border-subtle transition-all" data-kavling-customer-link>
-                            Berkas Konsumen <i data-lucide="chevron-right" class="size-4"></i>
-                        </a>
-                        <a href="#" target="_blank" class="flex items-center justify-between p-4 bg-surface-soft rounded-2xl font-bold text-xs text-primary hover:bg-border-subtle transition-all" data-kavling-panel-link>
-                            Edit di Panel <i data-lucide="chevron-right" class="size-4"></i>
-                        </a>
-                    </div>
+                    <a href="#" class="flex items-center justify-between p-4 bg-surface-soft rounded-2xl font-bold text-xs text-primary hover:bg-border-subtle transition-all" data-kavling-customer-link>
+                        Berkas Konsumen <i data-lucide="chevron-right" class="size-4"></i>
+                    </a>
                 </form>
             </div>
         </div>
@@ -84,9 +79,6 @@
             <p class="text-primary/60">Monitor ketersediaan unit dan status penjualan secara real-time.</p>
         </div>
         <div class="flex gap-2">
-            <a href="{{ config('services.arkana_api.admin_panel_url') }}/rumah" class="flex items-center gap-2 px-4 py-2 bg-white border border-border-subtle rounded-xl font-bold text-xs hover:border-accent transition-colors">
-                <i data-lucide="maximize-2" class="size-4"></i> Buka di Admin Panel
-            </a>
             <button type="button" class="flex items-center gap-2 px-4 py-2 bg-white border border-border-subtle rounded-xl font-bold text-xs hover:border-accent transition-colors" data-toggle-blok>
                 <i data-lucide="layout-grid" class="size-4"></i> Buat Blok
             </button>
@@ -238,7 +230,6 @@
         var houseTypes = JSON.parse(root.getAttribute('data-house-types'));
         var kavlingData = JSON.parse(root.getAttribute('data-kavling-data'));
         var updateUrl = root.getAttribute('data-update-url');
-        var panelUrl = @json(config('services.arkana_api.admin_panel_url'));
         var leadsUrl = @json(route('admin.leads'));
 
         var initialProject = parseInt(root.getAttribute('data-initial-project'), 10) || (projects[0] && projects[0].id);
@@ -484,7 +475,6 @@
             root.querySelector('[data-kavling-buyer-input]').value = k.id_leads || '';
             var customerLink = root.querySelector('[data-kavling-customer-link]');
             customerLink.href = leadsUrl + (k.customer ? '?search=' + encodeURIComponent(k.customer) : '');
-            root.querySelector('[data-kavling-panel-link]').href = panelUrl + '/rumah/' + k.id + '/edit';
             overlay.classList.remove('hidden');
             overlay.classList.add('flex');
             if (window.lucide) lucide.createIcons();

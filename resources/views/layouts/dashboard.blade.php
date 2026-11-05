@@ -44,12 +44,6 @@
         </nav>
 
         <div class="p-4 border-t border-white/10">
-            @if ($role === 'admin')
-                <a href="{{ config('services.arkana_api.admin_panel_url') }}" class="flex items-center gap-3 p-3 w-full text-white/60 hover:text-white transition-colors">
-                    <i data-lucide="external-link" class="size-5 shrink-0"></i>
-                    <span data-sidebar-label>Admin Panel</span>
-                </a>
-            @endif
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="flex items-center gap-3 p-3 w-full text-white/60 hover:text-white transition-colors">

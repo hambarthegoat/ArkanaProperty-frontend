@@ -24,9 +24,6 @@
             <h1 class="text-2xl font-black text-primary">Manajemen Leads</h1>
             <p class="text-primary/60">Validasi KTP, tugaskan marketing, dan pantau seluruh prospek konsumen.</p>
         </div>
-        <a href="{{ config('services.arkana_api.admin_panel_url') }}/leads" class="flex items-center gap-2 px-4 py-2 bg-white border border-border-subtle rounded-xl font-bold text-xs hover:border-accent transition-colors">
-            <i data-lucide="external-link" class="size-4"></i> Buka di Admin Panel
-        </a>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
