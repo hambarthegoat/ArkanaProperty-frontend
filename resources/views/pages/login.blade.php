@@ -6,6 +6,7 @@
     $roles = [
         ['icon' => 'shield-check', 'label' => 'Admin', 'description' => 'Kelola data, leads & marketing'],
         ['icon' => 'briefcase', 'label' => 'Marketing', 'description' => 'Kelola leads & laporan harian'],
+        ['icon' => 'eye', 'label' => 'Management', 'description' => 'Pantau seluruh data (hanya lihat)'],
         ['icon' => 'home', 'label' => 'Konsumen', 'description' => 'Username = nomor HP terdaftar'],
     ];
 @endphp
@@ -59,7 +60,7 @@
                 </button>
             </form>
 
-            <div class="mt-10 grid grid-cols-3 gap-3">
+            <div class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 @foreach ($roles as $role)
                     <div class="p-4 bg-white border border-border-subtle rounded-2xl text-center">
                         <i data-lucide="{{ $role['icon'] }}" class="size-5 text-accent mx-auto mb-2"></i>
@@ -71,8 +72,6 @@
 
             <div class="mt-12 pt-8 border-t border-border-subtle text-center">
                 <p class="text-sm text-primary/40">
-                    Admin juga bisa mengelola data lewat
-                    <a href="{{ config('services.arkana_api.admin_panel_url') }}" class="font-bold text-accent hover:underline">Admin Panel</a>.
                     Butuh bantuan akses? Hubungi Admin IT kami.
                 </p>
             </div>

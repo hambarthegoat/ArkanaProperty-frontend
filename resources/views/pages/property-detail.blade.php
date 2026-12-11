@@ -86,20 +86,20 @@
                 {{-- Unit availability --}}
                 <div class="bg-white p-10 rounded-[40px] border border-border-subtle shadow-sm">
                     <h4 class="font-black text-primary text-xl mb-2">Ketersediaan Unit</h4>
-                    <p class="text-sm text-primary/50 mb-8">Status kavling diperbarui langsung oleh tim kami.</p>
+                    <p class="text-sm text-primary/50 mb-8">Status setiap rumah diperbarui langsung oleh tim kami.</p>
                     @forelse ($kavlingByBlok as $blok => $units)
                         <div class="mb-6 last:mb-0">
                             <p class="text-[10px] font-black text-primary/40 uppercase tracking-widest mb-3">{{ $blok }}</p>
                             <div class="flex flex-wrap gap-3">
                                 @foreach ($units as $unit)
                                     <span class="px-4 py-2 rounded-xl text-xs font-black {{ match ($unit['status']) { 'terjual' => 'bg-emerald-custom text-white', 'booking' => 'bg-accent text-white', default => 'bg-surface-soft text-primary border border-dashed border-border-subtle' } }}" title="{{ $unit['status_label'] }}">
-                                        {{ $unit['label'] ?? $unit['nomor_kavling'] }} · {{ $unit['status_label'] }}
+                                        {{ $unit['kode_rumah'] }} · {{ $unit['status_label'] }}
                                     </span>
                                 @endforeach
                             </div>
                         </div>
                     @empty
-                        <p class="text-primary/50">Belum ada kavling yang terdaftar untuk tipe ini.</p>
+                        <p class="text-primary/50">Belum ada rumah yang terdaftar untuk tipe ini.</p>
                     @endforelse
                 </div>
             </div>

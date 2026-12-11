@@ -35,6 +35,7 @@ class EnsureApiRole
         return match ($role) {
             'admin' => route('admin.dashboard'),
             'marketing' => route('marketing.dashboard'),
+            'management' => route('management.dashboard'),
             'leads' => route('portal.dashboard'),
             default => route('login'),
         };

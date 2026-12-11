@@ -11,7 +11,7 @@ class AuthTest extends TestCase
 {
     public function test_login_page_renders_form(): void
     {
-        $this->get('/login')->assertOk()->assertSee('name="username"', false)->assertSee('Admin Panel');
+        $this->get('/login')->assertOk()->assertSee('name="username"', false)->assertDontSee('Admin Panel');
     }
 
     public function test_login_stores_token_and_redirects_by_role(): void
