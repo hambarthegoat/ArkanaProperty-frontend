@@ -14,7 +14,9 @@ class AdminPagesTest extends TestCase
         return array_merge([
             'id' => 3, 'nama_calon' => 'Budi Santoso', 'no_telp' => '081122334455', 'pesan' => 'Ingin survey',
             'status_keseriusan' => 'pending', 'status_label' => 'Menunggu Validasi', 'prioritas' => null, 'prioritas_label' => null,
-            'catatan' => null, 'has_ktp' => false, 'created_at' => '2026-10-14T09:00:00+07:00',
+            'catatan' => null, 'has_bukti_transfer' => false, 'created_at' => '2026-10-14T09:00:00+07:00',
+            'sumber' => 'website', 'sumber_label' => 'Form Website',
+            'status_progres' => 'progres', 'status_progres_label' => 'Progres', 'keterangan_status' => null, 'tanggal_status' => null,
             'perumahan' => ['id' => 1, 'nama_perumahan' => 'Arkana Residence', 'lokasi' => 'Mayangan'],
             'tipe_rumah' => ['id' => 1, 'nama_tipe' => 'Tipe 36/60'], 'marketing' => null, 'akun_leads' => null,
         ], $overrides);
@@ -40,6 +42,24 @@ class AdminPagesTest extends TestCase
         ];
     }
 
+    private static function stats(array $overrides = []): array
+    {
+        return ['leads' => array_merge(['total' => 1, 'pending' => 1, 'validated' => 0, 'rejected' => 0, 'progres' => 1, 'closing' => 0, 'batal' => 0], $overrides)];
+    }
+
+    /**
+     * Fakes everything the admin leads page reads.
+     */
+    private static function fakeLeadsPage(array $leads, array $marketing = [['id' => 2, 'nama' => 'Dimas Marketing']], array $stats = []): void
+    {
+        Http::fake([
+            'api.test/api/admin/leads*' => self::api($leads),
+            'api.test/api/admin/dashboard' => self::api(self::stats($stats)),
+            'api.test/api/admin/marketing' => self::api($marketing),
+            'api.test/api/admin/perumahan' => self::api(self::perumahan()),
+        ]);
+    }
+
     public function test_dashboard_shows_api_summary(): void
     {
         Http::fake(['api.test/api/admin/dashboard' => self::api([
@@ -61,19 +81,15 @@ class AdminPagesTest extends TestCase
 
     public function test_leads_page_forwards_filters_and_lists_marketing(): void
     {
-        Http::fake([
-            'api.test/api/admin/leads*' => self::api([self::lead()]),
-            'api.test/api/admin/dashboard' => self::api(['leads' => ['total' => 1, 'pending' => 1, 'validated' => 0, 'rejected' => 0]]),
-            'api.test/api/admin/marketing' => self::api([['id' => 2, 'nama' => 'Dimas Marketing']]),
-        ]);
+        self::fakeLeadsPage([self::lead()]);
 
-        $this->loginAs('admin')->get('/admin/leads?status=pending&search=budi')
+        $this->loginAs('admin')->get('/admin/leads?status=pending&search=budi&status_progres=batal')
             ->assertOk()
             ->assertSee('Budi Santoso')
-            ->assertSee('KTP belum ada')
+            ->assertSee('Bukti transfer belum ada')
             ->assertSee('Dimas Marketing');
 
-        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'admin/leads?') && $r['status'] === 'pending' && $r['search'] === 'budi');
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'admin/leads?') && $r['status'] === 'pending' && $r['search'] === 'budi' && $r['status_progres'] === 'batal');
     }
 
     public function test_validate_flashes_one_time_credentials(): void
@@ -91,43 +107,47 @@ class AdminPagesTest extends TestCase
         Http::assertSent(fn (Request $r) => $r['is_valid'] === true && $r['id_marketing'] === 2);
     }
 
-    public function test_validate_without_ktp_shows_api_error(): void
+    public function test_validate_without_bukti_transfer_shows_api_error(): void
     {
-        Http::fake(['api.test/api/admin/leads/3/validate' => self::api(null, 422, 'KTP belum diunggah.')]);
+        Http::fake(['api.test/api/admin/leads/3/validate' => self::api(null, 422, 'Bukti transfer belum diunggah.')]);
 
         $this->loginAs('admin')->from('/admin/leads')
             ->post('/admin/leads/3/validate', ['id_marketing' => 2])
             ->assertRedirect('/admin/leads')
-            ->assertSessionHasErrors(['api' => 'KTP belum diunggah.']);
+            ->assertSessionHasErrors(['api' => 'Bukti transfer belum diunggah.']);
     }
 
-    public function test_ktp_download_proxy_and_no_admin_upload(): void
+    public function test_bukti_transfer_download_proxy_and_no_admin_upload(): void
     {
         Http::fake([
-            'api.test/api/admin/leads/3/ktp' => Http::response('JPEGDATA', 200, ['Content-Type' => 'image/jpeg']),
+            'api.test/api/admin/leads/3/bukti-transfer' => Http::response('JPEGDATA', 200, ['Content-Type' => 'image/jpeg']),
         ]);
 
-        $this->loginAs('admin')->get('/admin/leads/3/ktp')
+        $this->loginAs('admin')->get('/admin/leads/3/bukti-transfer')
             ->assertOk()
             ->assertHeader('Content-Type', 'image/jpeg')
+            ->assertHeader('Content-Disposition', 'inline; filename="bukti-transfer-3"')
             ->assertSee('JPEGDATA');
 
         $this->loginAs('admin')
-            ->post('/admin/leads/3/ktp', ['file_ktp' => UploadedFile::fake()->image('ktp.jpg')])
+            ->post('/admin/leads/3/bukti-transfer', ['file_bukti_transfer' => UploadedFile::fake()->image('bukti.jpg')])
             ->assertStatus(405);
+
+        $this->loginAs('admin')->get('/admin/leads/3/ktp')->assertNotFound();
     }
 
-    public function test_leads_page_has_no_ktp_upload_and_preselects_assigned_marketing(): void
+    public function test_leads_page_has_no_upload_and_preselects_assigned_marketing(): void
     {
-        Http::fake([
-            'api.test/api/admin/leads*' => self::api([self::lead(['id_marketing' => 2, 'has_ktp' => true, 'marketing' => ['id' => 2, 'nama' => 'Dimas Marketing']])]),
-            'api.test/api/admin/dashboard' => self::api(['leads' => ['total' => 1, 'pending' => 1, 'validated' => 0, 'rejected' => 0]]),
-            'api.test/api/admin/marketing' => self::api([['id' => 2, 'nama' => 'Dimas Marketing'], ['id' => 3, 'nama' => 'Rina']]),
-        ]);
+        self::fakeLeadsPage(
+            [self::lead(['id_marketing' => 2, 'has_bukti_transfer' => true, 'marketing' => ['id' => 2, 'nama' => 'Dimas Marketing']])],
+            [['id' => 2, 'nama' => 'Dimas Marketing'], ['id' => 3, 'nama' => 'Rina']],
+        );
 
         $this->loginAs('admin')->get('/admin/leads')
             ->assertOk()
-            ->assertSee('Lihat KTP')
+            ->assertSee('Lihat Bukti Transfer')
+            ->assertSee(route('admin.leads.bukti-transfer', 3), false)
+            ->assertDontSee('KTP')
             ->assertDontSee('type="file"', false)
             ->assertSee('<option value="2" selected>Dimas Marketing</option>', false)
             ->assertSee('Rina')
@@ -159,32 +179,75 @@ class AdminPagesTest extends TestCase
 
     public function test_leads_page_guides_admin_through_assign_then_validate(): void
     {
-        Http::fake([
-            'api.test/api/admin/leads*' => self::api([self::lead(['id' => 3]), self::lead(['id' => 4, 'nama_calon' => 'Siti', 'id_marketing' => 2, 'has_ktp' => false, 'marketing' => ['id' => 2, 'nama' => 'Dimas Marketing']])]),
-            'api.test/api/admin/dashboard' => self::api(['leads' => ['total' => 2, 'pending' => 2, 'validated' => 0, 'rejected' => 0]]),
-            'api.test/api/admin/marketing' => self::api([['id' => 2, 'nama' => 'Dimas Marketing']]),
-        ]);
+        self::fakeLeadsPage([self::lead(['id' => 3]), self::lead(['id' => 4, 'nama_calon' => 'Siti', 'id_marketing' => 2, 'has_bukti_transfer' => false, 'marketing' => ['id' => 2, 'nama' => 'Dimas Marketing']])]);
 
         $this->loginAs('admin')->get('/admin/leads')
             ->assertOk()
             ->assertSee('Tugaskan Marketing')
             ->assertSee(route('admin.leads.assign', 3), false)
             ->assertSee('Tugaskan marketing terlebih dahulu')
-            ->assertSee('Menunggu marketing mengunggah KTP');
+            ->assertSee('Menunggu marketing mengunggah bukti transfer');
     }
 
-    public function test_leads_page_tells_admin_ktp_comes_from_marketing(): void
+    public function test_leads_page_tells_admin_bukti_transfer_comes_from_marketing(): void
     {
-        Http::fake([
-            'api.test/api/admin/leads*' => self::api([self::lead()]),
-            'api.test/api/admin/dashboard' => self::api(['leads' => ['total' => 1, 'pending' => 1, 'validated' => 0, 'rejected' => 0]]),
-            'api.test/api/admin/marketing' => self::api([]),
-        ]);
+        self::fakeLeadsPage([self::lead()], []);
 
-        $this->loginAs('admin')->get('/admin/leads')->assertOk()->assertSee('KTP diunggah oleh marketing');
+        $this->loginAs('admin')->get('/admin/leads')->assertOk()->assertSee('Bukti transfer diunggah oleh marketing');
     }
 
-    public function test_validate_without_marketing_param_lets_api_use_the_ktp_uploader(): void
+    public function test_leads_page_shows_progress_tiles_status_and_manual_lead_form(): void
+    {
+        self::fakeLeadsPage([
+            self::lead(['sumber' => 'admin', 'sumber_label' => 'Input Admin']),
+            self::lead(['id' => 5, 'nama_calon' => 'Rudi', 'status_progres' => 'batal', 'status_progres_label' => 'Batal', 'keterangan_status' => 'Sudah DP, pindah kota']),
+        ], stats: ['progres' => 7, 'closing' => 3, 'batal' => 2]);
+
+        $this->loginAs('admin')->get('/admin/leads')
+            ->assertOk()
+            ->assertSee('data-progress-tiles', false)
+            ->assertSee(route('admin.leads', ['status_progres' => 'closing']), false)
+            ->assertSee('Sudah DP, pindah kota')
+            ->assertSee('Input Admin')
+            ->assertSee('Tambah Lead Manual')
+            ->assertSee('action="'.route('admin.leads.store').'"', false)
+            ->assertSee('<optgroup label="Arkana Residence">', false)
+            ->assertSee('Arkana Residence — Tipe 36/60');
+    }
+
+    public function test_admin_adds_lead_manually_with_chosen_house_type(): void
+    {
+        Http::fake(['api.test/api/admin/leads' => self::api(self::lead([
+            'id' => 9, 'nama_calon' => 'Wawan', 'sumber' => 'admin', 'id_marketing' => 2, 'marketing' => ['id' => 2, 'nama' => 'Dimas'],
+        ]), 201)]);
+
+        $this->loginAs('admin')->from('/admin/leads')
+            ->post('/admin/leads', ['id_tipe' => '1', 'nama_calon' => 'Wawan', 'no_telp' => '081300001111', 'pesan' => 'Datang ke kantor', 'id_marketing' => '2'])
+            ->assertRedirect(route('admin.leads'))
+            ->assertSessionHas('success', fn ($msg) => str_contains($msg, 'Wawan ditambahkan untuk Tipe 36/60 · Arkana Residence') && str_contains($msg, 'Ditugaskan ke Dimas'));
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r->url() === 'http://api.test/api/admin/leads'
+            && $r['id_tipe'] === 1 && $r['nama_calon'] === 'Wawan' && $r['no_telp'] === '081300001111' && $r['id_marketing'] === 2);
+    }
+
+    public function test_manual_lead_needs_a_house_type_and_shows_api_errors(): void
+    {
+        Http::fake(['api.test/api/admin/leads' => self::api(['no_telp' => ['Format nomor telepon tidak valid.']], 422, 'Validation failed')]);
+
+        $this->loginAs('admin')->from('/admin/leads')
+            ->post('/admin/leads', ['nama_calon' => 'Wawan', 'no_telp' => '0813'])
+            ->assertSessionHasErrors(['id_tipe' => 'Pilih tipe rumah yang diminati.']);
+        Http::assertNothingSent();
+
+        $this->loginAs('admin')->from('/admin/leads')
+            ->post('/admin/leads', ['id_tipe' => 1, 'nama_calon' => 'Wawan', 'no_telp' => 'abc'])
+            ->assertSessionHasErrors(['no_telp' => 'Format nomor telepon tidak valid.'])
+            ->assertSessionHasInput('nama_calon', 'Wawan');
+
+        Http::assertSent(fn (Request $r) => ! isset($r['id_marketing']));
+    }
+
+    public function test_validate_without_marketing_param_lets_api_use_the_uploader(): void
     {
         Http::fake(['api.test/api/admin/leads/3/validate' => self::api([
             'lead' => self::lead(['status_keseriusan' => 'validated', 'marketing' => ['nama' => 'Dimas']]),
@@ -275,15 +338,22 @@ class AdminPagesTest extends TestCase
 
     public function test_marketing_accounts_page_lists_accounts_and_has_create_form(): void
     {
-        Http::fake(['api.test/api/admin/marketing' => self::api([['id' => 2, 'username' => 'dimas', 'nama' => 'Dimas Marketing', 'no_telp' => '081211112222']])]);
+        Http::fake([
+            'api.test/api/admin/marketing' => self::api([['id' => 2, 'username' => 'dimas', 'nama' => 'Dimas Marketing', 'no_telp' => '081211112222']]),
+            'api.test/api/admin/management' => self::api([['id' => 8, 'username' => 'manajemen', 'nama' => 'Pimpinan Arkana', 'no_telp' => null]]),
+        ]);
 
         $this->loginAs('admin')->get('/admin/marketing')
             ->assertOk()
             ->assertSee('Dimas Marketing')
             ->assertSee('081211112222')
+            ->assertSee('Pimpinan Arkana')
+            ->assertSee('data-staff-row="management"', false)
             ->assertSee(route('admin.marketing.store'), false)
+            ->assertSee('name="role" value="management"', false)
             ->assertSee('name="password"', false)
-            ->assertSee('Kelola Marketing');
+            ->assertSee('Kelola Akun Tim')
+            ->assertSee('1 akun marketing · 1 akun management');
     }
 
     public function test_create_marketing_account_posts_to_api(): void
@@ -297,6 +367,19 @@ class AdminPagesTest extends TestCase
 
         Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_contains($r->url(), 'admin/marketing')
             && $r['username'] === 'rina' && $r['password'] === 'rahasia123' && $r['nama'] === 'Rina');
+    }
+
+    public function test_create_management_account_posts_to_management_endpoint(): void
+    {
+        Http::fake(['api.test/api/admin/management' => self::api(['id' => 9, 'username' => 'bos', 'role' => 'management'], 201)]);
+
+        $this->loginAs('admin')->from('/admin/marketing')
+            ->post('/admin/marketing', ['role' => 'management', 'username' => 'bos', 'password' => 'rahasia123', 'nama' => 'Pak Bos'])
+            ->assertRedirect(route('admin.marketing'))
+            ->assertSessionHas('success', fn ($msg) => str_contains($msg, 'Akun management bos') && str_contains($msg, 'hanya dapat melihat data'));
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r->url() === 'http://api.test/api/admin/management' && $r['nama'] === 'Pak Bos');
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'admin/marketing'));
     }
 
     public function test_create_marketing_account_validates_locally_and_shows_api_errors(): void

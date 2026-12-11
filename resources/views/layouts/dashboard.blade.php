@@ -8,13 +8,21 @@
             ['path' => route('admin.perumahan'), 'active' => request()->routeIs('admin.perumahan'), 'icon' => 'home', 'label' => 'Kelola Perumahan'],
             ['path' => route('admin.kavling'), 'active' => request()->routeIs('admin.kavling'), 'icon' => 'clipboard-list', 'label' => 'Kavling & Rumah'],
             ['path' => route('admin.leads'), 'active' => request()->routeIs('admin.leads'), 'icon' => 'users', 'label' => 'Data Leads'],
-            ['path' => route('admin.marketing'), 'active' => request()->routeIs('admin.marketing*'), 'icon' => 'user-plus', 'label' => 'Kelola Marketing'],
+            ['path' => route('admin.marketing'), 'active' => request()->routeIs('admin.marketing*'), 'icon' => 'user-plus', 'label' => 'Kelola Akun Tim'],
             ['path' => route('admin.reports'), 'active' => request()->routeIs('admin.reports'), 'icon' => 'file-text', 'label' => 'Report Marketing'],
         ],
         'marketing' => [
-            ['path' => route('marketing.dashboard'), 'active' => request()->routeIs('marketing.dashboard'), 'icon' => 'layout-dashboard', 'label' => 'Leads Saya'],
+            ['path' => route('marketing.dashboard'), 'active' => request()->routeIs('marketing.dashboard'), 'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
+            ['path' => route('marketing.leads'), 'active' => request()->routeIs('marketing.leads*'), 'icon' => 'users', 'label' => 'Leads Saya'],
             ['path' => route('marketing.calendar'), 'active' => request()->routeIs('marketing.calendar'), 'icon' => 'calendar', 'label' => 'Jadwal/Kalender'],
             ['path' => route('marketing.reports'), 'active' => request()->routeIs('marketing.reports'), 'icon' => 'file-text', 'label' => 'Report Harian'],
+        ],
+        'management' => [
+            ['path' => route('management.dashboard'), 'active' => request()->routeIs('management.dashboard'), 'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
+            ['path' => route('management.leads'), 'active' => request()->routeIs('management.leads*'), 'icon' => 'users', 'label' => 'Data Leads'],
+            ['path' => route('management.units'), 'active' => request()->routeIs('management.units'), 'icon' => 'home', 'label' => 'Unit Rumah'],
+            ['path' => route('management.agenda'), 'active' => request()->routeIs('management.agenda'), 'icon' => 'calendar', 'label' => 'Agenda Marketing'],
+            ['path' => route('management.reports'), 'active' => request()->routeIs('management.reports*'), 'icon' => 'file-text', 'label' => 'Report Marketing'],
         ],
         'user' => [
             ['path' => route('portal.dashboard'), 'active' => request()->routeIs('portal.dashboard'), 'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
@@ -32,6 +40,12 @@
             <div class="w-8 h-8 bg-accent rounded-lg shrink-0 flex items-center justify-center font-bold text-white">A</div>
             <span class="font-bold tracking-tight text-lg" data-sidebar-label>ARKANA PANEL</span>
         </div>
+
+        @if ($role === 'management')
+            <div class="mx-6 mt-2 px-3 py-2 rounded-xl bg-white/10 text-[10px] font-bold uppercase tracking-widest text-white/70 flex items-center gap-2" data-sidebar-label data-readonly-badge>
+                <i data-lucide="eye" class="size-3.5 shrink-0"></i> Mode monitoring (hanya lihat)
+            </div>
+        @endif
 
         <nav class="flex-grow mt-6 px-3 space-y-2">
             @foreach ($menuItems as $item)
@@ -68,7 +82,7 @@
                 </button>
                 <div class="flex items-center gap-3 pl-4 border-l border-border-subtle">
                     <div class="text-right hidden sm:block">
-                        <p class="font-bold text-xs uppercase opacity-50">{{ $role === 'user' ? 'konsumen' : $role }}</p>
+                        <p class="font-bold text-xs uppercase opacity-50">{{ ['user' => 'konsumen', 'management' => 'manajemen'][$role] ?? $role }}</p>
                         <p class="font-medium">{{ $akun['nama'] ?? 'Sistem User' }}</p>
                     </div>
                     <div class="w-10 h-10 bg-surface-soft rounded-full border border-border-subtle overflow-hidden">

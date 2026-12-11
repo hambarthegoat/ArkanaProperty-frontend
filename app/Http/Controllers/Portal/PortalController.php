@@ -23,24 +23,32 @@ class PortalController extends Controller
     {
         $profile = $this->api->get('leads/profile');
 
-        $reminders = collect($this->api->get('leads/calendar', ['semua' => 1]))
-            ->sortByDesc(fn ($item) => $item['tanggal_kegiatan'])
+        $agenda = collect($this->api->get('leads/calendar', ['semua' => 1]))
             ->map(function ($item) {
                 $at = Format::carbon($item['tanggal_kegiatan']);
 
                 return [
-                    'title' => $item['judul'],
-                    'date' => $at->isoFormat('D MMMM YYYY'),
-                    'time' => $at->format('H:i').' WIB',
-                    'desc' => trim(($item['deskripsi_agenda'] ?? '').($item['lokasi'] ? ' Lokasi: '.$item['lokasi'].'.' : '').' Bersama '.($item['marketing']['nama'] ?? 'marketing').'.'),
-                    'status' => $at->isPast() ? 'Completed' : 'Upcoming',
-                    'icon' => $at->isPast() ? 'check-circle-2' : ($item['jenis'] === 'closing' ? 'clock' : 'calendar'),
+                    'judul' => $item['judul'],
+                    'jenis' => $item['jenis'] ?? null,
+                    'jenis_label' => $item['jenis_label'] ?? 'Agenda',
+                    'tanggal' => $at->isoFormat('dddd, D MMMM YYYY'),
+                    'tgl' => $at->format('d'),
+                    'bulan' => $at->isoFormat('MMM'),
+                    'jam' => $at->format('H:i').' WIB',
+                    'lokasi' => $item['lokasi'] ?? null,
+                    'catatan' => $item['deskripsi_agenda'] ?? null,
+                    'marketing' => $item['marketing']['nama'] ?? null,
+                    'hari_ini' => $at->isToday(),
+                    'lewat' => $at->isPast(),
+                    'timestamp' => $at->getTimestamp(),
                 ];
-            })->values();
+            });
 
         return view('pages.portal.dashboard', [
             'profile' => $profile,
-            'reminders' => $reminders,
+            // Upcoming first (soonest on top), then the ones already past (latest on top).
+            'upcoming' => $agenda->where('lewat', false)->sortBy('timestamp')->values(),
+            'past' => $agenda->where('lewat', true)->sortByDesc('timestamp')->values(),
             'contact' => $this->contact(),
             'currentStep' => collect($profile['timeline'])->firstWhere('status', 'current'),
         ]);
@@ -53,8 +61,9 @@ class PortalController extends Controller
         $steps = collect($profile['timeline'])->map(fn ($step) => [
             'title' => $step['judul'],
             'desc' => $step['deskripsi'],
-            'status' => ucfirst($step['status']),
-            'date' => $step['tanggal'] ? Format::date($step['tanggal']) : null,
+            'status' => $step['status'],
+            'date' => $step['tanggal'] ? Format::date($step['tanggal'], 'dddd, D MMMM YYYY') : null,
+            'note' => $step['catatan'] ?? null,
             'icon' => self::STEP_ICONS[$step['key']] ?? 'circle',
         ]);
 

@@ -3,17 +3,15 @@
 @section('title', 'Portal Konsumen - ArkanaProperty')
 
 @php
+    use App\Support\Badge;
+
     $lead = $profile['lead'];
     $rumah = $lead['rumah'] ?? null;
-
-    $statusIconClasses = [
-        'Completed' => 'bg-emerald-100 text-emerald-600',
-        'Upcoming' => 'bg-blue-100 text-blue-600',
-    ];
+    $progress = $lead['status_progres'] ?? 'progres';
 @endphp
 
 @section('main')
-<div class="max-w-4xl mx-auto space-y-10 relative">
+<div class="max-w-4xl mx-auto space-y-10 relative pb-24" data-portal-dashboard>
     {{-- Welcome Section --}}
     <div class="flex flex-col md:flex-row items-center gap-8 bg-white p-8 rounded-[40px] border border-border-subtle shadow-sm">
         <div class="w-24 h-24 bg-surface-soft rounded-full overflow-hidden border-2 border-accent shrink-0">
@@ -41,37 +39,83 @@
         </div>
     </div>
 
-    {{-- Progress Timeline --}}
-    <section class="space-y-6">
-        <div class="flex items-center justify-between">
+    @if ($lead && $progress === 'closing')
+        <div class="p-5 rounded-3xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-start gap-3" data-progress-notice>
+            <i data-lucide="party-popper" class="size-5 shrink-0 mt-0.5"></i>
+            <p class="text-sm font-semibold">Selamat! Pembelian Anda sudah tercatat <span class="font-black">closing</span>. {{ $lead['keterangan_status'] }}</p>
+        </div>
+    @elseif ($lead && $progress === 'batal')
+        <div class="p-5 rounded-3xl bg-red-50 border border-red-100 text-red-600 flex items-start gap-3" data-progress-notice>
+            <i data-lucide="alert-circle" class="size-5 shrink-0 mt-0.5"></i>
+            <p class="text-sm font-semibold">Pembelian Anda tercatat <span class="font-black">batal</span>{{ $lead['keterangan_status'] ? ': '.$lead['keterangan_status'] : '.' }} Hubungi marketing Anda jika ini tidak sesuai.</p>
+        </div>
+    @endif
+
+    {{-- Agenda --}}
+    <section class="space-y-6" data-portal-agenda>
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-xl font-black text-primary flex items-center gap-2">
-                <i data-lucide="bell" class="size-5 text-accent"></i> Agenda & Timeline
+                <i data-lucide="calendar-days" class="size-5 text-accent"></i> Agenda Anda
             </h2>
-            <a href="{{ route('portal.reminders') }}" class="text-xs font-bold text-accent uppercase tracking-widest hover:underline">Lihat Timeline</a>
+            <a href="{{ route('portal.reminders') }}" class="text-xs font-bold text-accent uppercase tracking-widest hover:underline">Lihat Timeline Progres</a>
         </div>
 
-        <div class="space-y-4">
-            @forelse ($reminders as $item)
-                <div class="flex gap-6 p-6 bg-white rounded-3xl border {{ $item['status'] === 'Upcoming' ? 'border-blue-100' : 'border-border-subtle opacity-80' }} shadow-sm group hover:shadow-md transition-all">
-                    <div class="shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center {{ $statusIconClasses[$item['status']] }}">
-                        <i data-lucide="{{ $item['icon'] }}" class="size-6"></i>
-                    </div>
-                    <div class="flex-grow">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-2 gap-2">
-                            <h3 class="font-bold text-lg text-primary">{{ $item['title'] }}</h3>
-                            <div class="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary/40">
-                                <i data-lucide="calendar" class="size-3"></i> {{ $item['date'] }} • {{ $item['time'] }}
-                            </div>
-                        </div>
-                        <p class="text-sm text-primary/60 leading-relaxed max-w-xl">{{ $item['desc'] }}</p>
-                    </div>
+        @if ($upcoming->isEmpty() && $past->isEmpty())
+            <div class="p-8 bg-white rounded-3xl border border-border-subtle text-center text-primary/40 text-sm">
+                Belum ada agenda. Marketing Anda akan menjadwalkan survey, pertemuan, atau closing di sini.
+            </div>
+        @endif
+
+        @foreach ([['title' => 'Akan Datang', 'items' => $upcoming], ['title' => 'Sudah Lewat', 'items' => $past]] as $group)
+            @if ($group['items']->isNotEmpty())
+                <div class="space-y-3">
+                    <h3 class="text-[10px] font-black text-primary/40 uppercase tracking-widest">{{ $group['title'] }} ({{ $group['items']->count() }})</h3>
+                    <ul class="space-y-3">
+                        @foreach ($group['items'] as $item)
+                            <li class="flex gap-4 p-5 bg-white rounded-3xl border shadow-sm {{ $item['hari_ini'] ? 'border-accent' : 'border-border-subtle' }} {{ $item['lewat'] ? 'opacity-75' : '' }}" data-portal-agenda-item>
+                                <div class="shrink-0 w-16 rounded-2xl flex flex-col items-center justify-center py-2 {{ $item['lewat'] ? 'bg-surface-soft text-primary/50' : 'bg-primary text-white' }}">
+                                    <span class="text-2xl font-black leading-none">{{ $item['tgl'] }}</span>
+                                    <span class="text-[10px] font-bold uppercase">{{ $item['bulan'] }}</span>
+                                </div>
+                                <div class="min-w-0 flex-1 space-y-2">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wide {{ Badge::agenda($item['jenis']) }}">{{ $item['jenis_label'] }}</span>
+                                        @if ($item['hari_ini'])
+                                            <span class="px-2 py-0.5 rounded bg-accent text-white text-[10px] font-black uppercase">Hari ini</span>
+                                        @elseif ($item['lewat'])
+                                            <span class="text-[10px] font-bold text-primary/40 uppercase">Selesai</span>
+                                        @endif
+                                    </div>
+                                    <p class="font-bold text-primary break-words">{{ $item['judul'] }}</p>
+                                    <dl class="space-y-1 text-sm text-primary/70">
+                                        <div class="flex items-start gap-2">
+                                            <dt class="sr-only">Waktu</dt>
+                                            <i data-lucide="clock" class="size-4 shrink-0 mt-0.5 text-primary/40"></i>
+                                            <dd>{{ $item['tanggal'] }} · <span class="font-bold text-primary">{{ $item['jam'] }}</span></dd>
+                                        </div>
+                                        <div class="flex items-start gap-2">
+                                            <dt class="sr-only">Lokasi</dt>
+                                            <i data-lucide="map-pin" class="size-4 shrink-0 mt-0.5 text-primary/40"></i>
+                                            <dd class="break-words">{{ $item['lokasi'] ?: 'Lokasi akan dikabarkan marketing' }}</dd>
+                                        </div>
+                                        @if ($item['marketing'])
+                                            <div class="flex items-start gap-2">
+                                                <dt class="sr-only">Marketing</dt>
+                                                <i data-lucide="user" class="size-4 shrink-0 mt-0.5 text-primary/40"></i>
+                                                <dd>Bersama {{ $item['marketing'] }}</dd>
+                                            </div>
+                                        @endif
+                                    </dl>
+                                    @if ($item['catatan'])
+                                        <p class="text-sm text-primary/70 bg-surface-soft rounded-xl px-4 py-3 break-words"><span class="font-bold text-primary/50">Catatan:</span> {{ $item['catatan'] }}</p>
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
                 </div>
-            @empty
-                <div class="p-8 bg-white rounded-3xl border border-border-subtle text-center text-primary/40 text-sm">
-                    Belum ada agenda. Marketing Anda akan menjadwalkan survey atau pertemuan di sini.
-                </div>
-            @endforelse
-        </div>
+            @endif
+        @endforeach
     </section>
 
     {{-- Resource Cards --}}

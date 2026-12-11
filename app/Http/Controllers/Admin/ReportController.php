@@ -16,15 +16,21 @@ class ReportController extends Controller
         $reports = collect($this->api->get('admin/reports', $filters));
 
         return view('pages.admin.marketing-reports', [
+            'panel' => 'admin',
             'reports' => $reports,
             'marketing' => $this->api->get('admin/marketing'),
             'filters' => $filters,
-            'stats' => [
-                ['label' => 'Total Aktivitas', 'value' => $reports->count(), 'icon' => 'trending-up', 'color' => 'text-blue-600'],
-                ['label' => 'Survey Lokasi', 'value' => $reports->where('jenis_aktivitas', 'survey_lokasi')->count(), 'icon' => 'calendar', 'color' => 'text-accent'],
-                ['label' => 'Closing / Booking', 'value' => $reports->whereIn('jenis_aktivitas', ['closing', 'booking'])->count(), 'icon' => 'check-circle-2', 'color' => 'text-emerald-custom'],
-            ],
+            'stats' => self::stats($reports),
         ]);
+    }
+
+    public static function stats($reports): array
+    {
+        return [
+            ['label' => 'Total Aktivitas', 'value' => $reports->count(), 'icon' => 'trending-up', 'color' => 'text-blue-600'],
+            ['label' => 'Survey Lokasi', 'value' => $reports->where('jenis_aktivitas', 'survey_lokasi')->count(), 'icon' => 'calendar', 'color' => 'text-accent'],
+            ['label' => 'Closing / Booking', 'value' => $reports->whereIn('jenis_aktivitas', ['closing', 'booking'])->count(), 'icon' => 'check-circle-2', 'color' => 'text-emerald-custom'],
+        ];
     }
 
     /**
@@ -32,8 +38,14 @@ class ReportController extends Controller
      */
     public function export(Request $request)
     {
-        $reports = $this->api->get('admin/reports', $request->only(['id_marketing', 'from', 'to']));
+        return self::csv($this->api->get('admin/reports', $request->only(['id_marketing', 'from', 'to'])));
+    }
 
+    /**
+     * Report list as a CSV download (also used by the management panel).
+     */
+    public static function csv(array $reports)
+    {
         return response()->streamDownload(function () use ($reports) {
             $out = fopen('php://output', 'w');
             fputcsv($out, ['Tanggal', 'Marketing', 'Konsumen', 'Aktivitas', 'Progres']);

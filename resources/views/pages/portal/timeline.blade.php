@@ -4,17 +4,23 @@
 
 @php
     $badgeClasses = [
-        'Completed' => 'bg-emerald-100 text-emerald-600',
-        'Current' => 'bg-accent text-white',
-        'Upcoming' => 'bg-slate-200 text-slate-500',
+        'completed' => 'bg-emerald-100 text-emerald-600',
+        'current' => 'bg-accent text-white',
+        'upcoming' => 'bg-slate-200 text-slate-500',
     ];
 
-    $statusLabels = ['Completed' => 'Selesai', 'Current' => 'Sedang Berjalan', 'Upcoming' => 'Berikutnya'];
+    $statusLabels = ['completed' => 'Selesai', 'current' => 'Sedang Berjalan', 'upcoming' => 'Belum'];
 
     $iconCircleClasses = [
-        'Completed' => 'bg-emerald-500 text-white',
-        'Current' => 'bg-accent text-white scale-110',
-        'Upcoming' => 'bg-white text-primary/20 border-2 border-border-subtle',
+        'completed' => 'bg-emerald-500 text-white',
+        'current' => 'bg-accent text-white ring-4 ring-accent/20',
+        'upcoming' => 'bg-white text-primary/30 border-2 border-border-subtle',
+    ];
+
+    $cardClasses = [
+        'completed' => 'border-border-subtle bg-white',
+        'current' => 'border-accent bg-accent/5',
+        'upcoming' => 'border-border-subtle bg-surface-soft/50',
     ];
 @endphp
 
@@ -32,39 +38,44 @@
         @endif
     </div>
 
-    <div class="bg-white p-8 md:p-12 rounded-[40px] border border-border-subtle shadow-sm">
-        <div class="relative">
-            <div class="absolute left-[27px] top-2 bottom-2 w-0.5 bg-border-subtle md:left-1/2 md:-translate-x-1/2 hidden sm:block"></div>
-
-            <div class="space-y-12 relative">
-                @foreach ($steps as $index => $step)
-                    <div class="flex flex-col sm:flex-row items-start gap-8 relative {{ $index % 2 === 0 ? 'sm:flex-row-reverse' : '' }}">
-                        <div class="flex-1 w-full sm:w-1/2 {{ $index % 2 === 0 ? 'sm:pl-12' : 'sm:pr-12 text-left sm:text-right' }}">
-                            <div class="p-6 rounded-[32px] border transition-all {{ $step['status'] === 'Current' ? 'border-accent bg-accent/5 ring-4 ring-accent/5' : 'border-border-subtle bg-surface-soft/50' }}">
-                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-4 {{ $badgeClasses[$step['status']] }}">
-                                    {{ $statusLabels[$step['status']] }}
-                                </div>
-                                <h3 class="text-lg font-black text-primary mb-2">{{ $step['title'] }}</h3>
-                                <p class="text-sm text-primary/60 leading-relaxed mb-4">{{ $step['desc'] }}</p>
-                                @if ($step['date'])
-                                    <div class="flex items-center gap-2 text-xs font-bold text-primary/40 {{ $index % 2 === 0 ? '' : 'sm:justify-end' }}">
-                                        <i data-lucide="clock" class="size-3.5"></i> {{ $step['date'] }}
-                                    </div>
-                                @endif
-                            </div>
+    <div class="bg-white p-6 md:p-10 rounded-[40px] border border-border-subtle shadow-sm">
+        <p class="text-xs text-primary/50 mb-6">Tahapan berjalan dari atas ke bawah. Status tiap tahap diperbarui oleh marketing Anda.</p>
+        <ol class="max-w-2xl" data-timeline>
+            @foreach ($steps as $index => $step)
+                <li class="flex gap-4 md:gap-6" data-timeline-step="{{ $step['status'] }}">
+                    <div class="flex flex-col items-center shrink-0">
+                        <div class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm {{ $iconCircleClasses[$step['status']] }}">
+                            <i data-lucide="{{ $step['status'] === 'completed' ? 'check' : $step['icon'] }}" class="size-5"></i>
                         </div>
-
-                        <div class="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 flex items-center justify-center">
-                            <div class="w-14 h-14 rounded-2xl flex items-center justify-center z-10 shadow-lg transition-transform hover:scale-110 {{ $iconCircleClasses[$step['status']] }}">
-                                <i data-lucide="{{ $step['icon'] }}" class="size-6"></i>
+                        @unless ($loop->last)
+                            <div class="flex-1 flex flex-col items-center py-1 min-h-10" aria-hidden="true">
+                                <span class="w-0.5 flex-1 {{ $step['status'] === 'completed' ? 'bg-emerald-400' : 'bg-border-subtle' }}"></span>
+                                <i data-lucide="arrow-down" class="size-4 -mt-1 {{ $step['status'] === 'completed' ? 'text-emerald-500' : 'text-primary/30' }}"></i>
                             </div>
-                        </div>
-
-                        <div class="flex-1 hidden sm:block"></div>
+                        @endunless
                     </div>
-                @endforeach
-            </div>
-        </div>
+
+                    <div class="flex-1 min-w-0 {{ $loop->last ? '' : 'pb-6' }}">
+                        <div class="p-5 rounded-3xl border {{ $cardClasses[$step['status']] }}">
+                            <div class="flex flex-wrap items-center gap-2 mb-2">
+                                <span class="text-[10px] font-black text-primary/40 uppercase tracking-widest">Tahap {{ $index + 1 }}</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest {{ $badgeClasses[$step['status']] }}">{{ $statusLabels[$step['status']] }}</span>
+                            </div>
+                            <h3 class="text-lg font-black text-primary">{{ $step['title'] }}</h3>
+                            <p class="text-sm text-primary/60 leading-relaxed">{{ $step['desc'] }}</p>
+                            @if ($step['date'])
+                                <p class="mt-3 flex items-center gap-2 text-xs font-bold text-primary/50">
+                                    <i data-lucide="calendar-check" class="size-3.5"></i> Selesai {{ $step['date'] }}
+                                </p>
+                            @endif
+                            @if ($step['note'])
+                                <p class="mt-3 text-sm text-primary/70 bg-surface-soft rounded-xl px-4 py-3 break-words"><span class="font-bold text-primary/50">Catatan marketing:</span> {{ $step['note'] }}</p>
+                            @endif
+                        </div>
+                    </div>
+                </li>
+            @endforeach
+        </ol>
     </div>
 
     <div class="bg-primary text-white p-8 rounded-[32px] flex flex-col md:flex-row items-center gap-6">

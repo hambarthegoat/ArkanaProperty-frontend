@@ -11,8 +11,8 @@ class LeadController extends Controller
 
     /**
      * Interest form from the landing modal and the property page. The API
-     * validates the payload; its 422 errors come back as form errors. KTP is
-     * not collected here: marketing uploads it later.
+     * validates the payload; its 422 errors come back as form errors. The
+     * transfer receipt is not collected here: marketing uploads it later.
      */
     public function store(Request $request)
     {
