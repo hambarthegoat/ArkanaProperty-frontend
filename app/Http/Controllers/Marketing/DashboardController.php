@@ -5,35 +5,38 @@ namespace App\Http\Controllers\Marketing;
 use App\Http\Controllers\Controller;
 use App\Services\ArkanaApi;
 use App\Support\Format;
+use App\Support\Period;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
+/**
+ * Performance dashboard of the logged-in marketing: lead and closing
+ * figures for a period, the monthly track record, leads filtered by
+ * progres / closing / batal, and the agenda of a chosen day (default today).
+ */
 class DashboardController extends Controller
 {
-    public function __invoke(ArkanaApi $api)
-    {
-        $today = now()->toDateString();
+    public const PROGRESS = ['progres' => 'Progres', 'closing' => 'Closing', 'batal' => 'Batal'];
 
-        $leads = collect($api->get('marketing/leads'))->map(fn ($lead) => [
-            'id' => $lead['id'],
-            'has_ktp' => (bool) ($lead['has_ktp'] ?? false),
-            'needs_ktp' => ! ($lead['has_ktp'] ?? false) && ($lead['status_keseriusan'] ?? null) === 'pending',
-            'name' => $lead['nama_calon'],
-            'initials' => Format::initials($lead['nama_calon']),
-            'phone' => $lead['no_telp'],
-            'wa' => preg_replace('/^0/', '62', $lead['no_telp']),
-            'property' => trim(($lead['tipe_rumah']['nama_tipe'] ?? '').' · '.($lead['perumahan']['nama_perumahan'] ?? ''), ' ·'),
-            'status' => $lead['status_label'],
-            'priority' => $lead['prioritas'],
-            'priority_label' => $lead['prioritas_label'] ?? 'Belum diatur',
-            'notes' => $lead['catatan'],
-            'message' => $lead['pesan'],
-            'unit' => $lead['kavling'] ? ($lead['kavling']['label'] ?? $lead['kavling']['nomor_kavling']).' ('.$lead['kavling']['status_label'].')' : null,
-            'last_update' => Format::carbon($lead['updated_at'])->diffForHumans(),
-        ]);
+    public function __invoke(Request $request, ArkanaApi $api)
+    {
+        $period = Period::fromRequest($request);
+        $status = array_key_exists((string) $request->query('status_progres'), self::PROGRESS) ? $request->query('status_progres') : null;
+        $tanggal = rescue(fn () => Carbon::createFromFormat('Y-m-d', (string) $request->query('tanggal'))->toDateString(), null, false);
+
+        $data = $api->get('marketing/dashboard', array_filter([
+            ...$period,
+            'status_progres' => $status,
+            'tanggal' => $tanggal,
+        ]));
 
         return view('pages.marketing.dashboard', [
-            'assignedLeads' => $leads,
-            'schedule' => $api->get('marketing/calendar', ['from' => $today, 'to' => $today]),
-            'activities' => ReportController::ACTIVITIES,
+            'data' => $data,
+            'period' => $period,
+            'status' => $status,
+            'day' => Carbon::parse($data['agenda']['tanggal'])->locale('id'),
+            'upcoming' => collect($data['agenda']['mendatang'])
+                ->groupBy(fn ($item) => Format::carbon($item['tanggal_kegiatan'])->toDateString()),
         ]);
     }
 }

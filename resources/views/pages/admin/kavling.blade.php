@@ -1,6 +1,6 @@
 @extends('layouts.dashboard', ['role' => 'admin'])
 
-@section('title', 'Manajemen Kavling - ArkanaProperty')
+@section('title', 'Manajemen Kavling & Rumah - ArkanaProperty')
 
 @section('main')
 <div class="space-y-8 relative" data-kavling
@@ -18,7 +18,7 @@
             <div class="p-8 text-white" data-kavling-modal-header>
                 <div class="flex justify-between items-start mb-6">
                     <div>
-                        <p class="text-[10px] font-black uppercase tracking-[0.2em] opacity-60">Detail Kavling</p>
+                        <p class="text-[10px] font-black uppercase tracking-[0.2em] opacity-60">Detail Rumah</p>
                         <h2 class="text-4xl font-black" data-kavling-modal-id></h2>
                     </div>
                     <button type="button" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors" data-kavling-modal-close>
@@ -65,14 +65,9 @@
                         <p class="text-[10px] text-primary/40">Pembeli dipilih dari lead tervalidasi. Status "Tersedia" otomatis melepas pembeli.</p>
                         <button type="submit" class="btn-primary w-full">Simpan Perubahan</button>
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <a href="#" class="flex items-center justify-between p-4 bg-surface-soft rounded-2xl font-bold text-xs text-primary hover:bg-border-subtle transition-all" data-kavling-customer-link>
-                            Berkas Konsumen <i data-lucide="chevron-right" class="size-4"></i>
-                        </a>
-                        <a href="#" target="_blank" class="flex items-center justify-between p-4 bg-surface-soft rounded-2xl font-bold text-xs text-primary hover:bg-border-subtle transition-all" data-kavling-panel-link>
-                            Edit di Panel <i data-lucide="chevron-right" class="size-4"></i>
-                        </a>
-                    </div>
+                    <a href="#" class="flex items-center justify-between p-4 bg-surface-soft rounded-2xl font-bold text-xs text-primary hover:bg-border-subtle transition-all" data-kavling-customer-link>
+                        Berkas Konsumen <i data-lucide="chevron-right" class="size-4"></i>
+                    </a>
                 </form>
             </div>
         </div>
@@ -80,13 +75,10 @@
 
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-black text-primary">Manajemen Kavling</h1>
+            <h1 class="text-2xl font-black text-primary">Manajemen Kavling &amp; Rumah</h1>
             <p class="text-primary/60">Monitor ketersediaan unit dan status penjualan secara real-time.</p>
         </div>
         <div class="flex gap-2">
-            <a href="{{ config('services.arkana_api.admin_panel_url') }}/kavling" class="flex items-center gap-2 px-4 py-2 bg-white border border-border-subtle rounded-xl font-bold text-xs hover:border-accent transition-colors">
-                <i data-lucide="maximize-2" class="size-4"></i> Buka di Admin Panel
-            </a>
             <button type="button" class="flex items-center gap-2 px-4 py-2 bg-white border border-border-subtle rounded-xl font-bold text-xs hover:border-accent transition-colors" data-toggle-blok>
                 <i data-lucide="layout-grid" class="size-4"></i> Buat Blok
             </button>
@@ -201,7 +193,7 @@
                     <h2 class="text-xl font-black text-primary"><span data-current-block></span> <span class="text-accent">—</span> Detail Unit</h2>
                     <div class="relative">
                         <i data-lucide="search" class="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-primary/30"></i>
-                        <input type="text" placeholder="Cari unit / konsumen..." class="bg-surface-soft border-none rounded-xl py-2 pl-10 pr-4 text-xs font-bold outline-none focus:ring-1 focus:ring-accent" data-kavling-search />
+                        <input type="text" placeholder="Cari kode rumah / kavling / konsumen..." class="bg-surface-soft border-none rounded-xl py-2 pl-10 pr-4 text-xs font-bold outline-none focus:ring-1 focus:ring-accent" data-kavling-search />
                     </div>
                 </div>
 
@@ -238,7 +230,6 @@
         var houseTypes = JSON.parse(root.getAttribute('data-house-types'));
         var kavlingData = JSON.parse(root.getAttribute('data-kavling-data'));
         var updateUrl = root.getAttribute('data-update-url');
-        var panelUrl = @json(config('services.arkana_api.admin_panel_url'));
         var leadsUrl = @json(route('admin.leads'));
 
         var initialProject = parseInt(root.getAttribute('data-initial-project'), 10) || (projects[0] && projects[0].id);
@@ -367,7 +358,7 @@
                 if (k.block !== state.block) return false;
                 if (state.type !== 'All' && k.type !== state.type) return false;
                 if (state.status !== 'all' && k.status !== state.status) return false;
-                if (term && k.code.toLowerCase().indexOf(term) === -1 && !(k.customer && k.customer.toLowerCase().indexOf(term) !== -1)) return false;
+                if (term && k.code.toLowerCase().indexOf(term) === -1 && k.kode.toLowerCase().indexOf(term) === -1 && !(k.customer && k.customer.toLowerCase().indexOf(term) !== -1)) return false;
                 return true;
             });
 
@@ -397,7 +388,7 @@
                             '<i data-lucide="more-vertical" class="size-3.5"></i>' +
                         '</div>' +
                         '<div>' +
-                            '<p class="text-[9px] font-black uppercase tracking-widest mb-1 ' + (k.status === 'tersedia' ? 'text-primary/20' : 'text-white/60') + '">' + esc(k.type) + (k.house ? ' · Rumah ' + esc(k.house) : '') + '</p>' +
+                            '<p class="text-[9px] font-black uppercase tracking-widest mb-1 ' + (k.status === 'tersedia' ? 'text-primary/20' : 'text-white/60') + '">' + esc(k.kode) + ' · ' + esc(k.type) + '</p>' +
                             '<p class="text-[10px] font-bold truncate">' + esc(k.customer || 'TERSEDIA') + '</p>' +
                         '</div>';
                     card.addEventListener('click', function () { openOverlay(k); });
@@ -414,7 +405,7 @@
                         row.type = 'button';
                         row.className = 'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-[10px] font-bold transition-all hover:-translate-y-0.5 ' + statusStyle(k.status);
                         row.setAttribute('data-house', k.house || '');
-                        row.innerHTML = '<span>Rumah ' + esc(k.house || '-') + ' · ' + esc(k.type) + '</span>' +
+                        row.innerHTML = '<span>' + esc(k.kode) + ' · ' + esc(k.type) + '</span>' +
                             '<span class="truncate max-w-[45%]">' + esc(k.customer || k.status_label) + '</span>';
                         row.addEventListener('click', function () { openOverlay(k); });
                         card.appendChild(row);
@@ -473,8 +464,8 @@
 
         function openOverlay(k) {
             modalHeader.className = 'p-8 text-white ' + (k.status === 'terjual' ? 'bg-emerald-custom' : k.status === 'booking' ? 'bg-accent' : 'bg-primary');
-            root.querySelector('[data-kavling-modal-id]').textContent = k.label || k.code;
-            root.querySelector('[data-kavling-modal-type]').textContent = k.type;
+            root.querySelector('[data-kavling-modal-id]').textContent = k.kode;
+            root.querySelector('[data-kavling-modal-type]').textContent = 'Kavling ' + k.code + ' · ' + k.type;
             root.querySelector('[data-kavling-modal-price]').textContent = k.price;
             root.querySelector('[data-kavling-modal-dot]').className = 'w-3 h-3 rounded-full ' + (k.status === 'terjual' ? 'bg-emerald-500' : k.status === 'booking' ? 'bg-accent' : 'bg-slate-300');
             root.querySelector('[data-kavling-modal-status]').textContent = k.status_label;
@@ -484,7 +475,6 @@
             root.querySelector('[data-kavling-buyer-input]').value = k.id_leads || '';
             var customerLink = root.querySelector('[data-kavling-customer-link]');
             customerLink.href = leadsUrl + (k.customer ? '?search=' + encodeURIComponent(k.customer) : '');
-            root.querySelector('[data-kavling-panel-link]').href = panelUrl + '/kavling/' + k.id + '/edit';
             overlay.classList.remove('hidden');
             overlay.classList.add('flex');
             if (window.lucide) lucide.createIcons();

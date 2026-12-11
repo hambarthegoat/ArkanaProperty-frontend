@@ -1,6 +1,6 @@
 # ArkanaProperty
 
-Aplikasi web ArkanaProperty — landing page properti, panel admin, panel marketing, dan portal konsumen — dibangun dengan **Laravel + Blade (server-rendered HTML)** dan **Tailwind CSS v4**.
+Aplikasi web ArkanaProperty — landing page properti, panel admin, panel marketing, panel management (monitoring), dan portal konsumen — dibangun dengan **Laravel + Blade (server-rendered HTML)** dan **Tailwind CSS v4**.
 
 UI direplikasi 1:1 dari prototipe desain di folder `example/` (React/Vite), namun diimplementasikan murni dengan Blade/HTML + vanilla JS — tanpa React, Inertia, atau Vue.
 
@@ -19,7 +19,7 @@ Frontend ini **tidak punya database bisnis sendiri**. Semua data (katalog, leads
 
 - Panggilan API dilakukan **di sisi server** (`App\Services\ArkanaApi`, berbasis `Http::`), sehingga tidak perlu konfigurasi CORS.
 - Login (`/login`) memanggil `POST /api/auth/login`; token Sanctum disimpan di **session server** dan tidak pernah dikirim ke browser.
-- Halaman panel dilindungi middleware `api.role:<role>` (`admin`, `marketing`, `leads`). Token kedaluwarsa (401) otomatis mengarahkan ke `/login`.
+- Halaman panel dilindungi middleware `api.role:<role>` (`admin`, `marketing`, `management`, `leads`). Token kedaluwarsa (401) otomatis mengarahkan ke `/login`.
 - Error validasi API (422) tampil sebagai error form biasa; API mati ditampilkan sebagai halaman "Data belum bisa dimuat".
 - Admin bisa memakai halaman admin di frontend ini **atau** admin panel Filament di backend (`ARKANA_ADMIN_PANEL_URL`).
 
@@ -119,9 +119,10 @@ php artisan optimize:clear    # membersihkan semua cache sekaligus
 | Landing | `/` | Halaman utama: hero, katalog properti, testimoni |
 | Detail Properti | `/property/{id}` | Detail unit & form konsultasi |
 | Login | `/login` | Login admin / marketing / konsumen (username = nomor HP untuk konsumen) |
-| Admin | `/admin`, `/admin/leads`, `/admin/kavling`, `/admin/perumahan` (tambah, edit, hapus), `/admin/marketing` (buat akun marketing), `/admin/reports` | Dashboard administrator: tugaskan lead ke marketing lalu validasi setelah KTP diunggah marketing, kelola kavling/perumahan, laporan + export CSV (alternatif: admin panel Filament di backend) |
-| Marketing | `/marketing`, `/marketing/calendar`, `/marketing/reports` | Leads yang ditugaskan admin (marketing mengunggah KTP), agenda/kalender, laporan harian |
-| Portal Konsumen | `/portal`, `/portal/reminders`, `/portal/support` | Agenda dari marketing, timeline pembelian, kontak marketing |
+| Admin | `/admin`, `/admin/leads`, `/admin/kavling`, `/admin/perumahan` (tambah, edit, hapus), `/admin/marketing` (buat akun marketing / management), `/admin/reports` | Dashboard administrator: tambah lead manual (admin memilih tipe rumah), tugaskan lead ke marketing lalu validasi setelah bukti transfer diunggah marketing, filter status progres/closing/batal, kelola kavling/perumahan, laporan + export CSV (alternatif: admin panel Filament di backend) |
+| Marketing | `/marketing` (dashboard performa), `/marketing/leads`, `/marketing/calendar`, `/marketing/reports` | Dashboard performa: ringkasan leads/closing/batal, track record 6 bulan, filter periode & status, agenda hari ini (atau tanggal lain) dan 14 hari ke depan. Leads Saya: unggah bukti transfer, ubah status progres/closing/batal (batal wajib alasan, unit booking dilepas), centang timeline konsumen, prioritas & catatan |
+| Management | `/management`, `/management/leads`, `/management/units`, `/management/agenda`, `/management/reports` | Khusus pimpinan, **hanya melihat** (semua rute GET): performa seluruh marketing, track record, semua leads + bukti transfer, stok unit, agenda semua marketing, laporan + export CSV |
+| Portal Konsumen | `/portal`, `/portal/reminders`, `/portal/support` | Agenda dari marketing (jenis, hari/tanggal, jam, lokasi, catatan), status closing/batal, timeline pembelian vertikal yang diperbarui marketing, kontak marketing |
 
 ## Lisensi
 
@@ -135,6 +136,7 @@ Setelah backend di-seed (`php artisan db:seed` di repo backend):
 |---|---|---|
 | Admin | `admin` | `password` |
 | Marketing | `dimas` / `santi` | `password` |
+| Management | `manajemen` | `password` |
 | Konsumen | `081234567890` / `089876543210` | `password` |
 
 ## Testing

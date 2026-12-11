@@ -12,22 +12,24 @@ class KavlingController extends Controller
     public function __construct(private ArkanaApi $api) {}
 
     /**
-     * Loads every unit once and hands the grid a project → block → type
+     * Loads every house once and hands the grid a project → block → type
      * structure; filtering happens client-side like the original design.
+     * A kavling card lists the houses on it, each with its unique code.
      */
     public function index(Request $request)
     {
         $perumahan = $this->api->get('admin/perumahan');
-        $kavling = $this->api->get('admin/kavling');
+        $rumah = $this->api->get('admin/rumah');
         $buyers = $this->api->get('admin/leads', ['status' => 'validated']);
 
         $projects = collect($perumahan)->map(fn ($p) => ['id' => $p['id'], 'name' => $p['nama_perumahan']])->values();
 
-        $units = collect($kavling)->map(fn ($k) => [
+        $units = collect($rumah)->map(fn ($k) => [
             'id' => $k['id'],
+            'kode' => $k['kode_rumah'],
             'code' => $k['nomor_kavling'],
             'house' => $k['nomor_rumah'] ?? null,
-            'label' => $k['label'] ?? $k['nomor_kavling'],
+            'label' => $k['kode_rumah'],
             'project' => $k['tipe_rumah']['perumahan']['id'],
             'block' => $k['blok'] ?: 'Tanpa Blok',
             'type' => $k['tipe_rumah']['nama_tipe'],
@@ -126,23 +128,23 @@ class KavlingController extends Controller
             $payload['jumlah_rumah'] = $request->integer('jumlah_rumah');
         }
 
-        $kavling = $this->api->post("admin/tipe-rumah/{$request->integer('id_tipe')}/kavling", $payload);
-        $dibuat = $kavling['jumlah_dibuat'] ?? 1;
+        $rumah = $this->api->post("admin/tipe-rumah/{$request->integer('id_tipe')}/rumah", $payload);
+        $kode = implode(', ', $rumah['kode_dibuat'] ?? [$rumah['kode_rumah']]);
 
-        return redirect()->route('admin.kavling', ['perumahan' => $kavling['tipe_rumah']['perumahan']['id']])
-            ->with('success', $dibuat > 1
-                ? "{$dibuat} rumah berhasil ditambahkan pada kavling {$kavling['nomor_kavling']}."
-                : "Kavling {$kavling['nomor_kavling']} berhasil ditambahkan.");
+        return redirect()->route('admin.kavling', ['perumahan' => $rumah['tipe_rumah']['perumahan']['id']])
+            ->with('success', ($rumah['jumlah_dibuat'] ?? 1) > 1
+                ? "{$rumah['jumlah_dibuat']} rumah berhasil ditambahkan pada kavling {$rumah['nomor_kavling']} ({$kode})."
+                : "Rumah {$kode} berhasil ditambahkan pada kavling {$rumah['nomor_kavling']}.");
     }
 
     public function update(Request $request, int $id)
     {
-        $kavling = $this->api->put("admin/kavling/{$id}", [
+        $rumah = $this->api->put("admin/rumah/{$id}", [
             'status' => $request->input('status'),
             'id_leads' => $request->filled('id_leads') ? $request->integer('id_leads') : null,
         ]);
 
-        return redirect()->route('admin.kavling', ['perumahan' => $kavling['tipe_rumah']['perumahan']['id']])
-            ->with('success', 'Status kavling '.($kavling['label'] ?? $kavling['nomor_kavling'])." diperbarui menjadi {$kavling['status_label']}.");
+        return redirect()->route('admin.kavling', ['perumahan' => $rumah['tipe_rumah']['perumahan']['id']])
+            ->with('success', "Status rumah {$rumah['kode_rumah']} diperbarui menjadi {$rumah['status_label']}.");
     }
 }

@@ -90,7 +90,7 @@ class ArkanaApi
     }
 
     /**
-     * Raw response for binary downloads (e.g. KTP files).
+     * Raw response for binary downloads (e.g. transfer receipts).
      */
     public function download(string $uri): Response
     {

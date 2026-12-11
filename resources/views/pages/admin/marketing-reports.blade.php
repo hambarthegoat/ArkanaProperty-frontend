@@ -1,4 +1,4 @@
-@extends('layouts.dashboard', ['role' => 'admin'])
+@extends('layouts.dashboard', ['role' => $panel ?? 'admin'])
 
 @section('title', 'Laporan Marketing - ArkanaProperty')
 
@@ -15,13 +15,13 @@
             <p class="text-primary/60">Pantau performa dan catatan harian dari seluruh tim lapangan.</p>
         </div>
         <div class="flex gap-2">
-            <a href="{{ route('admin.reports.export', $filters) }}" class="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl font-bold text-xs shadow-lg shadow-primary/20 hover:scale-105 transition-all">
+            <a href="{{ route(($panel ?? 'admin').'.reports.export', $filters) }}" class="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl font-bold text-xs shadow-lg shadow-primary/20 hover:scale-105 transition-all">
                 <i data-lucide="download" class="size-4"></i> Download CSV
             </a>
         </div>
     </div>
 
-    <form method="GET" action="{{ route('admin.reports') }}" class="bg-white rounded-3xl border border-border-subtle shadow-sm p-4 flex flex-col md:flex-row gap-3 md:items-end">
+    <form method="GET" action="{{ route(($panel ?? 'admin').'.reports') }}" class="bg-white rounded-3xl border border-border-subtle shadow-sm p-4 flex flex-col md:flex-row gap-3 md:items-end">
         <div class="space-y-1 flex-1">
             <label class="text-[10px] font-bold text-primary/40 uppercase tracking-widest px-2">Marketing</label>
             <select name="id_marketing" class="w-full bg-surface-soft rounded-xl p-3 text-sm font-bold outline-none">
